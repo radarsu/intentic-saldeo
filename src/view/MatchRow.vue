@@ -111,7 +111,13 @@ const confirmPicked = (): void => {
                         </label>
                         <label v-if="pickedInvoice" class="flex flex-col gap-1 text-muted">
                             Amount
-                            <input v-model="pickedAmount" :class="ui.input(`w-32`)" :placeholder="money(suggestedAmount)" />
+                            <input
+                                v-model="pickedAmount"
+                                :class="ui.input(`w-32`)"
+                                :placeholder="money(suggestedAmount)"
+                                @keydown.ctrl.enter.prevent="confirmPicked"
+                                @keydown.meta.enter.prevent="confirmPicked"
+                            />
                         </label>
                         <Button v-if="pickedInvoice" size="small" :disabled="pickedGrosze <= 0" @click="confirmPicked"><Icon name="check" /> Confirm</Button>
                         <span class="ml-auto flex items-center gap-1">

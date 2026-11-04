@@ -100,9 +100,25 @@ const apply = (): void => {
             <label class="flex flex-col gap-1 text-xs text-muted">Counterparty account <Picker v-model="account" :options="columns" variant="input" /></label>
             <div class="grid grid-cols-2 gap-2">
                 <label class="flex flex-col gap-1 text-xs text-muted">Currency column <Picker v-model="currency" :options="columns" variant="input" /></label>
-                <label class="flex flex-col gap-1 text-xs text-muted">Default currency <input v-model="defaultCurrency" :class="ui.input()" maxlength="3" /></label>
+                <label class="flex flex-col gap-1 text-xs text-muted">Default currency
+                    <input
+                        v-model="defaultCurrency"
+                        :class="ui.input()"
+                        maxlength="3"
+                        @keydown.ctrl.enter.prevent="busy || apply()"
+                        @keydown.meta.enter.prevent="busy || apply()"
+                /></label>
             </div>
-            <label class="flex flex-col gap-1 text-xs text-muted">Look for invoices this many months before the earliest transaction <input v-model="lookback" type="number" min="1" max="36" :class="ui.input(`w-24`)" /></label>
+            <label class="flex flex-col gap-1 text-xs text-muted">Look for invoices this many months before the earliest transaction
+                <input
+                    v-model="lookback"
+                    type="number"
+                    min="1"
+                    max="36"
+                    :class="ui.input(`w-24`)"
+                    @keydown.ctrl.enter.prevent="busy || apply()"
+                    @keydown.meta.enter.prevent="busy || apply()"
+            /></label>
         </div>
 
         <InfoTable :headers="[...session.file.columns]" :rows="preview" />
