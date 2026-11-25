@@ -85,7 +85,7 @@ const apply = (): void => {
             <label class="flex flex-col gap-1 text-xs text-muted">Date <Picker v-model="date" :options="columns.slice(1)" placeholder="column…" variant="input" /></label>
             <label class="flex flex-col gap-1 text-xs text-muted">Title / description <Picker v-model="title" :options="columns.slice(1)" placeholder="column…" variant="input" /></label>
             <div class="flex flex-col gap-1 text-xs text-muted">
-                <span>Amount</span>
+                Amount
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="flex items-center gap-1"><input v-model="amountMode" type="radio" value="signed" /> one signed column</label>
                     <label class="flex items-center gap-1"><input v-model="amountMode" type="radio" value="split" /> credit and debit columns</label>

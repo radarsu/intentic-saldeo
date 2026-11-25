@@ -77,12 +77,12 @@ const confirmPicked = (): void => {
                 <div v-if="item.decision" class="flex flex-col gap-1">
                     <div class="text-muted">
                         <span class="font-medium text-content">{{ item.decision.status }}</span>
-                        <span v-if="item.decision.invoices.length > 0"> · {{ item.decision.invoices.map((allocation) => `${invoiceOf(allocation.invoiceId)?.number ?? allocation.invoiceId} (${money(allocation.amount)})`).join(` + `) }}</span>
-                        <span v-if="item.decision.note"> · {{ item.decision.note }}</span>
+                        <template v-if="item.decision.invoices.length > 0"> · {{ item.decision.invoices.map((allocation) => `${invoiceOf(allocation.invoiceId)?.number ?? allocation.invoiceId} (${money(allocation.amount)})`).join(` + `) }}</template>
+                        <template v-if="item.decision.note"> · {{ item.decision.note }}</template>
                     </div>
-                    <div v-if="item.marking" class="text-muted">marking in SaldeoSMART: <span class="text-content">{{ item.marking.status }}</span><span v-if="item.marking.note"> · {{ item.marking.note }}</span></div>
+                    <div v-if="item.marking" class="text-muted">marking in SaldeoSMART: <span class="text-content">{{ item.marking.status }}</span><template v-if="item.marking.note"> · {{ item.marking.note }}</template></div>
                     <div v-if="item.verification" class="text-muted">SaldeoSMART shows it {{ item.verification.paidInSaldeo ? `paid` : `still open` }} (checked {{ item.verification.at.slice(0, 16).replace(`T`, ` `) }})</div>
-                    <div><button type="button" :class="ui.textAction()" @click="emit(`decide`, item.transactionId, `cleared`)"><Icon name="undo" /> Undo this decision</button></div>
+                    <button type="button" :class="ui.textAction()" @click="emit(`decide`, item.transactionId, `cleared`)"><Icon name="undo" /> Undo this decision</button>
                 </div>
 
                 <template v-else>
@@ -92,9 +92,7 @@ const confirmPicked = (): void => {
                                 <span class="font-medium text-content">{{ describe(proposal) }}</span>
                                 <StatusBadge :variant="proposal.score >= 80 ? `success` : proposal.score >= 50 ? `warning` : `neutral`" size="xs" :label="`${proposal.score}`" />
                                 <StatusBadge v-if="proposal.by === `agent`" variant="info" size="xs" label="agent" />
-                                <span class="ml-auto flex items-center gap-1">
-                                    <Button v-if="proposal.invoices.length > 0" size="small" @click="confirm(proposal)"><Icon name="check" /> Confirm</Button>
-                                </span>
+                                <Button v-if="proposal.invoices.length > 0" size="small" class="ml-auto" @click="confirm(proposal)"><Icon name="check" /> Confirm</Button>
                             </div>
                             <ul class="list-disc pl-4 text-muted">
                                 <li v-for="reason in proposal.reasons" :key="reason">{{ reason }}</li>
