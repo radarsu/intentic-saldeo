@@ -33,12 +33,10 @@ const csv = computed(() =>
         <!-- The ledger as it last looked here while it is read, hand-drawn rows until then; an empty group, with no rows and
              no note, read as a ledger with nothing in it. -->
         <SkeletonSnapshot v-if="ledger.isLoading.value" :of="`saldeo.ledger:${account}`" label="Reading the ledger">
-            <div role="status" aria-busy="true" aria-label="Reading the ledger">
-                <RowGroup>
-                    <template #label><span class="skeleton block h-2.5 w-36" aria-hidden="true"></span></template>
-                    <SkeletonRows :rows="4" description control />
-                </RowGroup>
-            </div>
+            <RowGroup role="status" aria-busy="true" aria-label="Reading the ledger">
+                <template #label><span class="skeleton block h-2.5 w-36" aria-hidden="true"></span></template>
+                <SkeletonRows :rows="4" description control />
+            </RowGroup>
         </SkeletonSnapshot>
         <RowGroup v-else v-skeleton-source="`saldeo.ledger:${account}`" label="Confirmed settlements" density="compact">
             <template #actions>

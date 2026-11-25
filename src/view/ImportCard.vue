@@ -38,13 +38,11 @@ const chosen = async (event: Event): Promise<void> => {
 </script>
 
 <template>
-    <Card dashed>
-        <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2 text-sm font-medium text-content"><Icon name="upload" /> Import a bank export</div>
-            <p class="text-xs text-muted">A CSV as your bank exports it (mBank, PKO BP, ING, Pekao, Santander or any other). The columns are recognised where the bank is known and asked about once where it is not.</p>
-            <input ref="input" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden" @change="chosen" />
-            <Button size="small" :loading="busy" :disabled="busy" @click="pick"><Icon name="paperclip" /> Choose a CSV…</Button>
-            <Notice v-if="notice" :of="notice" @dismiss="notice = undefined" />
-        </div>
+    <Card dashed class="flex flex-col gap-2">
+        <div class="flex items-center gap-2 text-sm font-medium text-content"><Icon name="upload" /> Import a bank export</div>
+        <p class="text-xs text-muted">A CSV as your bank exports it (mBank, PKO BP, ING, Pekao, Santander or any other). The columns are recognised where the bank is known and asked about once where it is not.</p>
+        <input ref="input" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden" @change="chosen" />
+        <Button size="small" :loading="busy" :disabled="busy" @click="pick"><Icon name="paperclip" /> Choose a CSV…</Button>
+        <Notice v-if="notice" :of="notice" @dismiss="notice = undefined" />
     </Card>
 </template>

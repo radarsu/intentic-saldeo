@@ -41,12 +41,10 @@ const applyMapping = async (mapping: Parameters<typeof actions.applyMapping.muta
             <!-- The company's imported statements as they last looked here, hand-drawn rows until then; an empty group read as
                  "nothing imported" while the list was still on its way. -->
             <SkeletonSnapshot v-if="sessions.isLoading.value" :of="`saldeo.sessions:${company}`" label="Reading imported statements">
-                <div role="status" aria-busy="true" aria-label="Reading imported statements">
-                    <RowGroup>
-                        <template #label><span class="skeleton block h-2.5 w-20" aria-hidden="true"></span></template>
-                        <SkeletonRows :rows="3" description />
-                    </RowGroup>
-                </div>
+                <RowGroup role="status" aria-busy="true" aria-label="Reading imported statements">
+                    <template #label><span class="skeleton block h-2.5 w-20" aria-hidden="true"></span></template>
+                    <SkeletonRows :rows="3" description />
+                </RowGroup>
             </SkeletonSnapshot>
             <RowGroup v-else v-skeleton-source="`saldeo.sessions:${company}`" label="Statements" density="compact">
                 <Row
@@ -60,12 +58,12 @@ const applyMapping = async (mapping: Parameters<typeof actions.applyMapping.muta
                     @click="open = entry.id"
                 >
                     <template #description>
-                        <span v-if="!entry.mapped">columns not mapped yet</span>
-                        <span v-else>
+                        <template v-if="!entry.mapped">columns not mapped yet</template>
+                        <template v-else>
                             {{ entry.counts.transactions }} rows ·
                             <span v-if="entry.counts.awaiting > 0" class="text-link">{{ entry.counts.awaiting }} to decide</span>
-                            <span v-else>{{ entry.counts.confirmed }} confirmed</span>
-                        </span>
+                            <template v-else>{{ entry.counts.confirmed }} confirmed</template>
+                        </template>
                     </template>
                     <template #meta>
                         <span :title="entry.createdAt">{{ timeAgo(Date.parse(entry.createdAt)) }}</span>

@@ -58,42 +58,40 @@ const description = computed(() => {
 </script>
 
 <template>
-    <Page width="wide">
-        <div class="@container flex flex-col gap-4">
-            <PageHeader title="Saldeo" :description="description">
-                <template #actions>
-                    <Picker
-                        v-if="facts?.company === undefined && companyOptions.length > 1"
-                        v-model="company"
-                        :options="companyOptions"
-                        placeholder="Company…"
-                        aria-label="Company"
-                        variant="input"
-                    />
-                    <span v-else-if="company !== undefined" class="text-xs text-muted" :title="company">{{ companyOptions.find((option) => option.value === company)?.label ?? company }}</span>
-                </template>
-            </PageHeader>
-
-            <!-- The four desks are parts of the page, so tabs under its header, not pills among its header's controls. -->
-            <SegmentedControl v-model="tab" variant="underline" :options="TABS" aria-label="Saldeo" />
-
-            <Notice
-                v-if="unreachable"
-                :of="{ tone: `danger`, title: `SaldeoSMART is not answering`, detail: status.data.value?.detail ?? `` }"
-            />
-            <Notice v-else-if="status.error.value" :of="{ tone: `danger`, title: `The Saldeo backend failed`, detail: status.error.value.message }" />
-            <Notice
-                v-else-if="company === undefined && companyOptions.length === 0 && companies.isFetched.value"
-                :of="{ tone: `warning`, title: `No company to work on`, detail: `This login sees no companies in SaldeoSMART. The API is an office-side login; a client-side one sees nothing.` }"
-            />
-
-            <template v-if="company !== undefined">
-                <ReconcilePane v-if="tab === `reconcile`" :account="account" :company="company" :browser-accounts="browserAccounts" :may-propose="facts?.propose ?? true" />
-                <InvoicesPane v-else-if="tab === `invoices`" :account="account" :company="company" />
-                <StatementsPane v-else-if="tab === `statements`" :account="account" :company="company" />
-                <LedgerPane v-else :account="account" />
+    <Page width="wide" class="@container flex flex-col gap-4">
+        <PageHeader title="Saldeo" :description="description">
+            <template #actions>
+                <Picker
+                    v-if="facts?.company === undefined && companyOptions.length > 1"
+                    v-model="company"
+                    :options="companyOptions"
+                    placeholder="Company…"
+                    aria-label="Company"
+                    variant="input"
+                />
+                <span v-else-if="company !== undefined" class="text-xs text-muted" :title="company">{{ companyOptions.find((option) => option.value === company)?.label ?? company }}</span>
             </template>
-            <p v-else-if="companyOptions.length > 1" class="text-sm text-muted">Pick a company to start.</p>
-        </div>
+        </PageHeader>
+
+        <!-- The four desks are parts of the page, so tabs under its header, not pills among its header's controls. -->
+        <SegmentedControl v-model="tab" variant="underline" :options="TABS" aria-label="Saldeo" />
+
+        <Notice
+            v-if="unreachable"
+            :of="{ tone: `danger`, title: `SaldeoSMART is not answering`, detail: status.data.value?.detail ?? `` }"
+        />
+        <Notice v-else-if="status.error.value" :of="{ tone: `danger`, title: `The Saldeo backend failed`, detail: status.error.value.message }" />
+        <Notice
+            v-else-if="company === undefined && companyOptions.length === 0 && companies.isFetched.value"
+            :of="{ tone: `warning`, title: `No company to work on`, detail: `This login sees no companies in SaldeoSMART. The API is an office-side login; a client-side one sees nothing.` }"
+        />
+
+        <template v-if="company !== undefined">
+            <ReconcilePane v-if="tab === `reconcile`" :account="account" :company="company" :browser-accounts="browserAccounts" :may-propose="facts?.propose ?? true" />
+            <InvoicesPane v-else-if="tab === `invoices`" :account="account" :company="company" />
+            <StatementsPane v-else-if="tab === `statements`" :account="account" :company="company" />
+            <LedgerPane v-else :account="account" />
+        </template>
+        <p v-else-if="companyOptions.length > 1" class="text-sm text-muted">Pick a company to start.</p>
     </Page>
 </template>

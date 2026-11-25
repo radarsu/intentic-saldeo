@@ -42,12 +42,10 @@ const today = new Date().toISOString().slice(0, 10);
         <!-- A read from SaldeoSMART takes seconds: the company's list as it last looked here stands in, hand-drawn rows until
              it has been seen once. Per company, since one office's clients owe very different numbers of invoices. -->
         <SkeletonSnapshot v-if="invoices.isLoading.value" :of="`saldeo.invoices:${company}`" label="Reading invoices from SaldeoSMART">
-            <div role="status" aria-busy="true" aria-label="Reading invoices from SaldeoSMART">
-                <RowGroup>
-                    <template #label><span class="skeleton block h-2.5 w-24" aria-hidden="true"></span></template>
-                    <SkeletonRows :rows="5" description control />
-                </RowGroup>
-            </div>
+            <RowGroup role="status" aria-busy="true" aria-label="Reading invoices from SaldeoSMART">
+                <template #label><span class="skeleton block h-2.5 w-24" aria-hidden="true"></span></template>
+                <SkeletonRows :rows="5" description control />
+            </RowGroup>
         </SkeletonSnapshot>
         <RowGroup v-else v-skeleton-source="`saldeo.invoices:${company}`" :label="scope === `open` ? `Open` : `All`" density="compact" :caption="invoices.data.value ? `read ${timeAgo(Date.parse(invoices.data.value.fetchedAt))}` : `not read yet`">
             <Row v-for="invoice in visible" :key="invoice.id" density="compact" :icon="invoice.direction === `in` ? `arrow-down-left` : `arrow-up-right`" :tone="invoice.dueDate !== undefined && invoice.dueDate < today && !invoice.isPaid ? `warning` : `default`">
