@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { ExtensionServerApi } from "@intentic/extension-api";
 import type { Session } from "../src/core/contract.ts";
-import { activateServer, connectionOf, connectionReader } from "../src/server/server.ts";
+import { activateServer, type CallerApi, connectionOf, connectionReader } from "../src/server/server.ts";
 import { NotFound } from "../src/core/service.ts";
 import type { ToolsApi } from "../src/server/tools-api.ts";
 import { fakeFetch, type FakeState } from "./helpers/fake-saldeo.ts";
@@ -36,7 +36,7 @@ before(async () => {
         "saldeosmart-web": { id: "saldeosmart-web", kind: "browser", config: { platform: "saldeosmart-web" } },
         reddit: { id: "reddit", kind: "browser", config: { platform: "reddit" } },
     };
-    const api: ExtensionServerApi & { tools: ToolsApi } = {
+    const api: ExtensionServerApi & { tools: ToolsApi } & CallerApi = {
         apiVersion: "2.14.0",
         workspaceRoot: root,
         extensionDir: root,
@@ -47,7 +47,20 @@ before(async () => {
             },
         },
         tools: { serve: () => {} },
+        // Who pressed, as the daemon's assertion names them: a person when the request says so, nobody otherwise.
+        caller: (request: Request) => {
+            const assertion = request.headers.get("x-test-caller");
+            return assertion === null ? undefined : { kind: "person", assertion };
+        },
         daemon: {
+            // Starting a turn as whoever pressed: the turn is recorded with the assertion it carried.
+            asCaller: (caller) => ({
+                json: async <T>(path: string, init?: RequestInit): Promise<T> => {
+                    assert.equal(path, "/agent");
+                    agentStarts.push({ ...(JSON.parse(String(init?.body)) as Record<string, unknown>), as: caller.assertion });
+                    return {} as T;
+                },
+            }),
             // The typed oRPC client these tests never reach: any property read on it fails the test loudly.
             rpc: new Proxy({}, {
                 get: (_, name) => {
@@ -76,11 +89,12 @@ after(async () => {
     await rm(root, { recursive: true, force: true });
 });
 
-const call = async <T>(method: string, path: string, body?: unknown): Promise<{ status: number; body: T }> => {
+const call = async <T>(method: string, path: string, body?: unknown, pressedBy?: string): Promise<{ status: number; body: T }> => {
     const response = await handler(
         new Request(`http://extension.internal${path}`, {
             method,
-            ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+            ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+            headers: { ...(body === undefined ? {} : { "content-type": "application/json" }), ...(pressedBy === undefined ? {} : { "x-test-caller": pressedBy }) },
         }),
     );
     assert.ok(response, `${method} ${path} is not a route`);
@@ -136,8 +150,13 @@ test("import proposes a mapping; applying it builds transactions and matches the
     assert.equal(summaries.body.sessions[0]?.counts.awaiting, 2);
 });
 
-test("asking the agent starts an isolated, unattended turn that names the session and the tools", async () => {
-    const asked = await call<{ conversationId: string; items: number }>("POST", `/accounts/saldeosmart/sessions/${sessionId}/ask-agent`, { pick: { agent: "anthropic", model: "claude-x" } });
+test("asking the agent starts an isolated, unattended turn that names the session and the tools, as whoever pressed with the model they picked", async () => {
+    const asked = await call<{ conversationId: string; items: number }>(
+        "POST",
+        `/accounts/saldeosmart/sessions/${sessionId}/ask-agent`,
+        { pick: { agent: "anthropic", model: "claude-x" } },
+        "owner-pressed",
+    );
     assert.equal(asked.status, 200);
     assert.equal(asked.body.items, 2);
     assert.match(asked.body.conversationId, /^saldeo-resolve-[a-z0-9-]+$/);
@@ -149,6 +168,8 @@ test("asking the agent starts an isolated, unattended turn that names the sessio
     assert.equal(start["runRole"], "saldeo-reconcile");
     assert.equal(start["agent"], "anthropic");
     assert.equal(start["model"], "claude-x");
+    // The pick is the person's only with them behind it: a run the extension starts as itself takes its job's setup.
+    assert.equal(start["as"], "owner-pressed");
     assert.match(String(start["prompt"]), /saldeo_session/);
     assert.match(String(start["prompt"]), new RegExp(sessionId));
     assert.match(String(start["prompt"]), /never confirm/);
@@ -206,6 +227,8 @@ test("marking goes through a SaldeoSMART (web) browser account and nothing else;
     assert.equal(marked.body.items, 2);
     const start = agentStarts[1];
     assert.ok(start);
+    // Nobody named behind the request: the extension starts it as itself.
+    assert.equal(start["as"], undefined);
     assert.match(String(start["prompt"]), /FV\/101\/2016/);
     assert.match(String(start["prompt"]), /saldeo_record_marking/);
     assert.match(String(start["prompt"]), /"saldeosmart-web"/);

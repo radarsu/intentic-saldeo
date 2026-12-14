@@ -11,7 +11,7 @@ import { toolsOf } from "./tools-api.ts";
 
 // Backend half: the Saldeo view's whole data plane, served from this extension's /x namespace. Credentials come from
 // the daemon's connection read (a capability's stored config, secrets included, which only a declared backend may
-// call); state lives in the workspace's records; the two agent turns it can start go through POST /agent.
+// call); state lives in the workspace's records; the two agent turns it can start go through POST /agent, as whoever pressed.
 // It also hands the host the agent's tools (`contributes.tools`, per SaldeoSMART card): the daemon mounts them into every
 // turn granted the card, on every runtime, and forwards the card's settings with each call.
 
@@ -120,6 +120,19 @@ export const markPrompt = (session: Session, browserAccount: string, items: Retu
     ].join("\n\n");
 };
 
+// (2026-12-14) What this backend uses of the host's api that arrived in extension API 2.53.0, after the published
+// @intentic/extension-api it builds against: who pressed (`caller`) and starting a turn as them (`daemon.asCaller`). The
+// manifest's `engines.intentic` floor (^2.53.0) guarantees both at runtime; drop this for the SDK's own types once the
+// dependency is at least that.
+export interface PressedBy {
+    readonly kind: string;
+    readonly assertion: string;
+}
+export interface CallerApi {
+    readonly caller: (request: Request) => PressedBy | undefined;
+    readonly daemon: { asCaller(caller: PressedBy): Pick<ExtensionServerApi["daemon"], "json"> };
+}
+
 export interface ServerOptions {
     readonly clientOptions?: SaldeoClientOptions;
 }
@@ -140,8 +153,21 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
         return id;
     };
 
-    const startAgent = async (prompt: string, title: string, conversationId: string, pick: Readonly<Record<string, unknown>> | undefined): Promise<AgentStart> => {
-        await api.daemon.json(`/agent`, {
+    // Started as whoever pressed (`asCaller`), held to their access, so the model they picked in the run button's caret
+    // is theirs and stands. A run this extension starts as itself runs on the setup the owner gave its job, whatever it
+    // names (2026-12-14), so a pick sent without the person behind it would be dropped.
+    const startAgent = async (
+        request: Request,
+        prompt: string,
+        title: string,
+        conversationId: string,
+        pick: Readonly<Record<string, unknown>> | undefined,
+    ): Promise<AgentStart> => {
+        // SAFETY: the host this runs in is at least 2.53.0 (`engines.intentic`), whose api carries what CallerApi types.
+        const pressing = api as unknown as CallerApi;
+        const caller = pressing.caller(request);
+        const doors = caller === undefined ? api.daemon : pressing.daemon.asCaller(caller);
+        await doors.json(`/agent`, {
             method: "POST",
             body: JSON.stringify({
                 prompt,
@@ -251,7 +277,7 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
                     throw new BadRequest("nothing is unresolved in this session");
                 }
                 const conversationId = mintConversationId("resolve", session.id, Date.now());
-                await startAgent(resolvePrompt(session, unresolved.length), `Saldeo: resolve ${unresolved.length} payments (${session.file.name})`, conversationId, input.pick);
+                await startAgent(request, resolvePrompt(session, unresolved.length), `Saldeo: resolve ${unresolved.length} payments (${session.file.name})`, conversationId, input.pick);
                 await recordRun(account, id, conversationId, "resolve");
                 return json({ conversationId, items: unresolved.length });
             }
@@ -265,7 +291,7 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
                     throw new BadRequest("nothing confirmed is waiting to be marked");
                 }
                 const conversationId = mintConversationId("mark", session.id, Date.now());
-                await startAgent(markPrompt(session, browserAccount, items), `Saldeo: mark ${items.length} paid (${session.file.name})`, conversationId, input.pick);
+                await startAgent(request, markPrompt(session, browserAccount, items), `Saldeo: mark ${items.length} paid (${session.file.name})`, conversationId, input.pick);
                 for (const entry of items) {
                     await service.recordMarking(account, id, { transactionId: entry.item.transactionId, status: "pending", conversationId });
                 }

@@ -7683,8 +7683,10 @@ var activateServer = (api, _context, options = {}) => {
 		if (read === void 0 || read.kind !== "browser" || read.config["platform"] !== "saldeosmart-web") throw new BadRequest(`"${id}" is not a connected SaldeoSMART (web) browser account`);
 		return id;
 	};
-	const startAgent = async (prompt, title, conversationId, pick) => {
-		await api.daemon.json(`/agent`, {
+	const startAgent = async (request, prompt, title, conversationId, pick) => {
+		const pressing = api;
+		const caller = pressing.caller(request);
+		await (caller === void 0 ? api.daemon : pressing.daemon.asCaller(caller)).json(`/agent`, {
 			method: "POST",
 			body: JSON.stringify({
 				prompt,
@@ -7772,7 +7774,7 @@ var activateServer = (api, _context, options = {}) => {
 				const unresolved = session.items.filter((item) => item.decision === void 0 && item.verdict !== "confident" && item.verdict !== "ignored");
 				if (unresolved.length === 0) throw new BadRequest("nothing is unresolved in this session");
 				const conversationId = mintConversationId("resolve", session.id, Date.now());
-				await startAgent(resolvePrompt(session, unresolved.length), `Saldeo: resolve ${unresolved.length} payments (${session.file.name})`, conversationId, input.pick);
+				await startAgent(request, resolvePrompt(session, unresolved.length), `Saldeo: resolve ${unresolved.length} payments (${session.file.name})`, conversationId, input.pick);
 				await recordRun(account, id, conversationId, "resolve");
 				return json({
 					conversationId,
@@ -7787,7 +7789,7 @@ var activateServer = (api, _context, options = {}) => {
 				const items = service.unmarked(session).filter((entry) => wanted === void 0 || wanted.has(entry.item.transactionId));
 				if (items.length === 0) throw new BadRequest("nothing confirmed is waiting to be marked");
 				const conversationId = mintConversationId("mark", session.id, Date.now());
-				await startAgent(markPrompt(session, browserAccount, items), `Saldeo: mark ${items.length} paid (${session.file.name})`, conversationId, input.pick);
+				await startAgent(request, markPrompt(session, browserAccount, items), `Saldeo: mark ${items.length} paid (${session.file.name})`, conversationId, input.pick);
 				for (const entry of items) await service.recordMarking(account, id, {
 					transactionId: entry.item.transactionId,
 					status: "pending",
