@@ -24,6 +24,15 @@ let handler: (request: Request) => Promise<Response | undefined>;
 const state: FakeState = { paid65: false, calls: [] };
 const agentStarts: Record<string, unknown>[] = [];
 const logs: string[] = [];
+// The sandbox's answer to POST /agent: held open while `agentGate` is pending, refused with `refuseAgent` when set.
+let agentGate: Promise<void> | undefined;
+let refuseAgent: string | undefined;
+const answerAgent = async (): Promise<void> => {
+    await agentGate;
+    if (refuseAgent !== undefined) {
+        throw new Error(refuseAgent);
+    }
+};
 
 before(async () => {
     root = await mkdtemp(join(tmpdir(), "saldeo-server-"));
@@ -58,6 +67,7 @@ before(async () => {
                 json: async <T>(path: string, init?: RequestInit): Promise<T> => {
                     assert.equal(path, "/agent");
                     agentStarts.push({ ...(JSON.parse(String(init?.body)) as Record<string, unknown>), as: caller.assertion });
+                    await answerAgent();
                     return {} as T;
                 },
             }),
@@ -71,6 +81,7 @@ before(async () => {
             json: async <T>(path: string, init?: RequestInit): Promise<T> => {
                 if (path === "/agent" && init?.method === "POST") {
                     agentStarts.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+                    await answerAgent();
                     return {} as T;
                 }
                 const id = /^\/capabilities\/([^/]+)\/connection$/.exec(path)?.[1];
@@ -247,6 +258,98 @@ test("marking goes through a SaldeoSMART (web) browser account and nothing else;
     assert.equal(recorded.body.session.items[1]?.marking?.status, "ok");
     const ledger = await call<{ ledger: { entries: { marking?: { status: string } }[] } }>("GET", "/accounts/saldeosmart/ledger");
     assert.ok(ledger.body.ledger.entries.some((entry) => entry.marking?.status === "ok"));
+});
+
+// A start outlives the pane that pressed it, so the backend is what refuses a second agent on one session: the press
+// the owner left before the answer, the press after coming back, and the press from a second window all answer the run
+// already at work (2026-12-16; the pane's own busy state was the only guard before).
+const freshSession = async (): Promise<Session> => {
+    const created = await call<{ session: Session }>("POST", "/accounts/saldeosmart/sessions", { company: "abc.1", name: "drugi.csv", content: Buffer.from(CSV, "utf8").toString("base64") });
+    const mapped = await call<{ session: Session }>("PUT", `/accounts/saldeosmart/sessions/${created.body.session.id}/mapping`, { mapping: created.body.session.mapping });
+    return (await call<{ session: Session }>("POST", `/accounts/saldeosmart/sessions/${mapped.body.session.id}/decide-all`, { verdict: "confident" })).body.session;
+};
+const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+
+test("a second Mark while the first marking agent is still starting starts nothing, and answers the first run", async () => {
+    const session = await freshSession();
+    const startsBefore = agentStarts.length;
+    let open = (): void => undefined;
+    agentGate = new Promise((resolve) => {
+        open = resolve;
+    });
+    const path = `/accounts/saldeosmart/sessions/${session.id}/mark`;
+    const first = call<{ conversationId: string; items: number; already?: true }>("POST", path, { browserAccount: "saldeosmart-web" });
+    const second = call<{ conversationId: string; items: number; already?: true }>("POST", path, { browserAccount: "saldeosmart-web" });
+    await tick();
+    // The run is on the session before the sandbox answers, so every window reads it as under way from the press on.
+    const meanwhile = await call<{ session: Session }>("GET", `/accounts/saldeosmart/sessions/${session.id}`);
+    assert.deepEqual(meanwhile.body.session.agentRuns.map((run) => run.kind), ["mark"]);
+    assert.equal(meanwhile.body.session.items[1]?.marking?.status, "pending");
+    open();
+    agentGate = undefined;
+    const [one, two] = await Promise.all([first, second]);
+    assert.equal(agentStarts.length, startsBefore + 1);
+    assert.equal(one.status, 200);
+    assert.equal(one.body.items, 1);
+    assert.equal(agentStarts.at(-1)?.["title"], "Saldeo: mark 1 paid (drugi.csv)");
+    assert.deepEqual(two.body, { conversationId: one.body.conversationId, items: 0, already: true });
+
+    // Back on the session later, or from another window: the run is still at work, so the press opens it.
+    const again = await call<{ conversationId: string; already?: true }>("POST", path, { browserAccount: "saldeosmart-web" });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.conversationId, one.body.conversationId);
+    assert.equal(again.body.already, true);
+    assert.equal(agentStarts.length, startsBefore + 1);
+
+    // Once the run has recorded what it did, the session is free for the next one.
+    const t2 = meanwhile.body.session.transactions[1]?.id ?? "";
+    await call("POST", `/accounts/saldeosmart/sessions/${session.id}/record-marking`, { transactionId: t2, status: "failed", note: "the page would not load", conversationId: one.body.conversationId });
+    const retry = await call<{ conversationId: string; items: number; already?: true }>("POST", path, { browserAccount: "saldeosmart-web" });
+    assert.equal(retry.body.already, undefined);
+    assert.equal(retry.body.items, 1);
+    assert.equal(agentStarts.length, startsBefore + 2);
+    await call("DELETE", `/accounts/saldeosmart/sessions/${session.id}`);
+});
+
+test("a second Ask the agent while the first is at work starts nothing, and answers the first run", async () => {
+    const session = await freshSession();
+    const startsBefore = agentStarts.length;
+    let open = (): void => undefined;
+    agentGate = new Promise((resolve) => {
+        open = resolve;
+    });
+    const path = `/accounts/saldeosmart/sessions/${session.id}/ask-agent`;
+    const first = call<{ conversationId: string; items: number; already?: true }>("POST", path, {});
+    const second = call<{ conversationId: string; items: number; already?: true }>("POST", path, {});
+    await tick();
+    open();
+    agentGate = undefined;
+    const [one, two] = await Promise.all([first, second]);
+    assert.equal(agentStarts.length, startsBefore + 1);
+    assert.equal(one.body.items, 2);
+    assert.deepEqual(two.body, { conversationId: one.body.conversationId, items: 0, already: true });
+    assert.equal((await call<{ already?: true }>("POST", path, {})).body.already, true);
+    assert.equal(agentStarts.length, startsBefore + 1);
+    await call("DELETE", `/accounts/saldeosmart/sessions/${session.id}`);
+});
+
+test("a start the sandbox refuses takes its run and its pending marks back, so the next press starts one", async () => {
+    const session = await freshSession();
+    refuseAgent = "no model has allowance left";
+    const path = `/accounts/saldeosmart/sessions/${session.id}/mark`;
+    const refused = await call<{ error: string }>("POST", path, { browserAccount: "saldeosmart-web" });
+    refuseAgent = undefined;
+    assert.equal(refused.status, 502);
+    assert.match(refused.body.error, /the agent did not start: no model has allowance left/);
+    const after = await call<{ session: Session }>("GET", `/accounts/saldeosmart/sessions/${session.id}`);
+    assert.deepEqual(after.body.session.agentRuns, []);
+    assert.equal(after.body.session.items[1]?.marking, undefined);
+    const ledger = await call<{ ledger: { entries: { sessionId: string; marking?: unknown }[] } }>("GET", "/accounts/saldeosmart/ledger");
+    assert.ok(ledger.body.ledger.entries.filter((entry) => entry.sessionId === session.id).every((entry) => entry.marking === undefined));
+    const started = await call<{ items: number; already?: true }>("POST", path, { browserAccount: "saldeosmart-web" });
+    assert.equal(started.status, 200);
+    assert.equal(started.body.items, 1);
+    await call("DELETE", `/accounts/saldeosmart/sessions/${session.id}`);
 });
 
 test("verify re-reads Saldeo: the cost document now paid there is verified, the sales invoice not yet", async () => {

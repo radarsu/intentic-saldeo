@@ -3,8 +3,6 @@ import { computed, type Ref, unref } from "vue";
 import type { Allocation, DecideAsk, Mapping } from "../core/contract.ts";
 import { ROUTES } from "../core/wire.ts";
 import type {
-    AgentRunRequest,
-    AgentRunResponse,
     CompaniesResponse,
     ImportRequest,
     InvoicesResponse,
@@ -23,9 +21,9 @@ import { backendOf, host } from "../host.ts";
 
 const KEY = `saldeo`;
 
-const post = (body: unknown, method = `POST`): RequestInit => ({ method, body: JSON.stringify(body), headers: { "content-type": `application/json` } });
+export const post = (body: unknown, method = `POST`): RequestInit => ({ method, body: JSON.stringify(body), headers: { "content-type": `application/json` } });
 
-const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
+export const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
     const response = await backendOf(host()).request(path, init);
     const text = await response.text();
     let parsed: unknown;
@@ -99,7 +97,7 @@ export const useLedger = (account: Ref<string>) =>
     });
 
 // Every write invalidates the whole `saldeo` family for the account and pokes the badge: sessions, one session and
-// the ledger all change together.
+// the ledger all change together. The two agent starts are not here: a start outlives the pane (agentRuns.ts).
 export const useSessionActions = (account: Ref<string>) => {
     const queries = useQueryClient();
     const settle = async (): Promise<void> => {
@@ -122,10 +120,6 @@ export const useSessionActions = (account: Ref<string>) => {
             call<SessionResponse>(sessionPath(input.id, `decide`), post({ transactionId: input.transactionId, status: input.status, ...(input.invoices === undefined ? {} : { invoices: input.invoices }), ...(input.note === undefined ? {} : { note: input.note }) })),
         ),
         confirmAll: mutate((id: string) => call<SessionResponse>(sessionPath(id, `decide-all`), post({ verdict: `confident` }))),
-        askAgent: mutate((input: { id: string } & AgentRunRequest) => call<AgentRunResponse>(sessionPath(input.id, `ask-agent`), post({ ...(input.pick === undefined ? {} : { pick: input.pick }) }))),
-        mark: mutate((input: { id: string; browserAccount: string; transactionIds?: readonly string[] } & AgentRunRequest) =>
-            call<AgentRunResponse>(sessionPath(input.id, `mark`), post({ browserAccount: input.browserAccount, ...(input.transactionIds === undefined ? {} : { transactionIds: input.transactionIds }), ...(input.pick === undefined ? {} : { pick: input.pick }) })),
-        ),
         verify: mutate((id: string) => call<SessionResponse>(sessionPath(id, `verify`), post({}))),
         remove: mutate((id: string) => call<{ ok: true }>(sessionPath(id), { method: `DELETE` })),
     };

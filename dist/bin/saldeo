@@ -1822,6 +1822,55 @@ var createService = (deps) => {
 			await syncLedger(session, confirmed.map((item) => item.transactionId));
 			return session;
 		},
+		claimRun: async (account, id, run, transactionIds = []) => {
+			const before = {};
+			const session = await updateSession(deps.workspaceRoot, account, id, (current) => {
+				const marking = {
+					status: "pending",
+					at: now().toISOString(),
+					conversationId: run.conversationId
+				};
+				let next = {
+					...current,
+					agentRuns: [...current.agentRuns, {
+						...run,
+						startedAt: now().toISOString()
+					}]
+				};
+				for (const transactionId of transactionIds) next = withItem(next, transactionId, (item) => {
+					if (item.decision?.status !== "confirmed") throw new BadRequest(`transaction ${transactionId} is not confirmed, so there is nothing to mark`);
+					before[transactionId] = item.marking;
+					return {
+						...item,
+						marking
+					};
+				});
+				return next;
+			});
+			if (transactionIds.length > 0) await syncLedger(session, transactionIds);
+			return {
+				conversationId: run.conversationId,
+				before
+			};
+		},
+		releaseRun: async (account, id, claim) => {
+			const taken = Object.keys(claim.before);
+			const session = await updateSession(deps.workspaceRoot, account, id, (current) => ({
+				...current,
+				agentRuns: current.agentRuns.filter((run) => run.conversationId !== claim.conversationId),
+				items: current.items.map((item) => {
+					if (!taken.includes(item.transactionId) || item.marking?.status !== "pending" || item.marking.conversationId !== claim.conversationId) return item;
+					const { marking: _claimed, ...rest } = item;
+					const previous = claim.before[item.transactionId];
+					return previous === void 0 ? rest : {
+						...rest,
+						marking: previous
+					};
+				})
+			}));
+			if (taken.length > 0) await syncLedger(session, taken);
+			return session;
+		},
 		ledger: (account) => readLedger(deps.workspaceRoot, account),
 		deleteSession: async (account, id) => {
 			if (await readSession(deps.workspaceRoot, account, id) === void 0) return;

@@ -89,6 +89,8 @@ export interface MarkRequest extends AgentRunRequest {
 export interface AgentRunResponse {
     readonly conversationId: string;
     readonly items: number;
+    // The run of that kind already at work on the session (core/runs.ts), answered instead of starting a second.
+    readonly already?: true;
 }
 
 export interface RecordMarkingRequest {

@@ -4,7 +4,8 @@ import { DEFAULT_BASE_URL, type Session } from "../core/contract.ts";
 import { formatAmount } from "../core/money.ts";
 import { SaldeoError, type SaldeoClientOptions } from "../core/saldeo/client.ts";
 import { type AccountConnection, BadRequest, createService, NotFound, type SaldeoService, ScopeRefused, scopesOf } from "../core/service.ts";
-import { StoreConflict, updateSession } from "../core/store/store.ts";
+import { StoreConflict } from "../core/store/store.ts";
+import { markTitle, resolveTitle, runUnderWay, unresolvedItems } from "../core/runs.ts";
 import type { AgentRunRequest, DecideAllRequest, DecideRequest, ImportRequest, MappingRequest, MarkRequest, RecordMarkingRequest } from "../core/wire.ts";
 import { saldeoTools } from "../mcp/tools.ts";
 import { toolsOf } from "./tools-api.ts";
@@ -30,7 +31,19 @@ interface AgentStart {
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
+// The sandbox would not start an agent turn (no allowance, a refused pick, the daemon down): the backend's answer is
+// fine, the agent's start was not.
+export class AgentNotStarted extends Error {
+    constructor(cause: unknown) {
+        super(`the agent did not start: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+        this.name = "AgentNotStarted";
+    }
+}
+
 const statusOf = (error: unknown): number => {
+    if (error instanceof AgentNotStarted) {
+        return 502;
+    }
     if (error instanceof NotFound) {
         return 404;
     }
@@ -271,32 +284,47 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
             }
             case "ask-agent": {
                 const input = await body<AgentRunRequest>();
-                const session = await service.session(account, id);
-                const unresolved = session.items.filter((item) => item.decision === undefined && item.verdict !== "confident" && item.verdict !== "ignored");
-                if (unresolved.length === 0) {
-                    throw new BadRequest("nothing is unresolved in this session");
-                }
-                const conversationId = mintConversationId("resolve", session.id, Date.now());
-                await startAgent(request, resolvePrompt(session, unresolved.length), `Saldeo: resolve ${unresolved.length} payments (${session.file.name})`, conversationId, input.pick);
-                await recordRun(account, id, conversationId, "resolve");
-                return json({ conversationId, items: unresolved.length });
+                return await oneStartAtATime(account, id, async () => {
+                    const session = await service.session(account, id);
+                    const under = runUnderWay(session, "resolve", Date.now());
+                    if (under !== undefined) {
+                        return json({ conversationId: under.conversationId, items: 0, already: true });
+                    }
+                    const unresolved = unresolvedItems(session);
+                    if (unresolved.length === 0) {
+                        throw new BadRequest("nothing is unresolved in this session");
+                    }
+                    const conversationId = mintConversationId("resolve", session.id, Date.now());
+                    await claimedStart(account, id, { kind: "resolve", conversationId }, [], () =>
+                        startAgent(request, resolvePrompt(session, unresolved.length), resolveTitle(session, unresolved.length), conversationId, input.pick),
+                    );
+                    return json({ conversationId, items: unresolved.length });
+                });
             }
             case "mark": {
                 const input = await body<MarkRequest>();
                 const browserAccount = await browserAccountOf(input.browserAccount);
-                const session = await service.session(account, id);
-                const wanted = input.transactionIds === undefined ? undefined : new Set(input.transactionIds);
-                const items = service.unmarked(session).filter((entry) => wanted === undefined || wanted.has(entry.item.transactionId));
-                if (items.length === 0) {
-                    throw new BadRequest("nothing confirmed is waiting to be marked");
-                }
-                const conversationId = mintConversationId("mark", session.id, Date.now());
-                await startAgent(request, markPrompt(session, browserAccount, items), `Saldeo: mark ${items.length} paid (${session.file.name})`, conversationId, input.pick);
-                for (const entry of items) {
-                    await service.recordMarking(account, id, { transactionId: entry.item.transactionId, status: "pending", conversationId });
-                }
-                await recordRun(account, id, conversationId, "mark");
-                return json({ conversationId, items: items.length });
+                return await oneStartAtATime(account, id, async () => {
+                    const session = await service.session(account, id);
+                    const under = runUnderWay(session, "mark", Date.now());
+                    if (under !== undefined) {
+                        return json({ conversationId: under.conversationId, items: 0, already: true });
+                    }
+                    const wanted = input.transactionIds === undefined ? undefined : new Set(input.transactionIds);
+                    const items = service.unmarked(session).filter((entry) => wanted === undefined || wanted.has(entry.item.transactionId));
+                    if (items.length === 0) {
+                        throw new BadRequest("nothing confirmed is waiting to be marked");
+                    }
+                    const conversationId = mintConversationId("mark", session.id, Date.now());
+                    await claimedStart(
+                        account,
+                        id,
+                        { kind: "mark", conversationId },
+                        items.map((entry) => entry.item.transactionId),
+                        () => startAgent(request, markPrompt(session, browserAccount, items), markTitle(session, items.length), conversationId, input.pick),
+                    );
+                    return json({ conversationId, items: items.length });
+                });
             }
             case "record-marking": {
                 const input = await body<RecordMarkingRequest>();
@@ -309,11 +337,40 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
         }
     };
 
-    const recordRun = async (account: string, id: string, conversationId: string, kind: "resolve" | "mark"): Promise<void> => {
-        await updateSession(api.workspaceRoot, account, id, (current) => ({
-            ...current,
-            agentRuns: [...current.agentRuns, { conversationId, kind, startedAt: new Date().toISOString() }],
-        }));
+    // One agent start per session at a time, from the press to the sandbox's answer, whichever window or person pressed:
+    // a second press waits for the first, then reads the session it left, where the first run now stands (runs.ts).
+    const starting = new Map<string, Promise<unknown>>();
+    const oneStartAtATime = <T>(account: string, id: string, work: () => Promise<T>): Promise<T> => {
+        const key = JSON.stringify([account, id]);
+        const next = (starting.get(key) ?? Promise.resolve()).then(work, work);
+        const settled = next.catch(() => undefined);
+        starting.set(key, settled);
+        void settled.then(() => {
+            if (starting.get(key) === settled) {
+                starting.delete(key);
+            }
+        });
+        return next;
+    };
+
+    // The run goes on the session before its agent starts, so every window, and this backend after a restart, reads it
+    // as under way from the press on; a start the sandbox refuses takes it back.
+    const claimedStart = async (
+        account: string,
+        id: string,
+        run: { readonly kind: "resolve" | "mark"; readonly conversationId: string },
+        transactionIds: readonly string[],
+        start: () => Promise<AgentStart>,
+    ): Promise<void> => {
+        const claim = await service.claimRun(account, id, run, transactionIds);
+        try {
+            await start();
+        } catch (error) {
+            await service.releaseRun(account, id, claim).catch((release: unknown) => {
+                api.log(`could not take back the ${run.kind} run ${run.conversationId} that did not start: ${release instanceof Error ? release.message : String(release)}`);
+            });
+            throw new AgentNotStarted(error);
+        }
     };
 
     api.routes.mount(async (request) => {

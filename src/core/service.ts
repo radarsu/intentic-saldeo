@@ -1,5 +1,6 @@
 import type {
     AccountStatus,
+    AgentRun,
     Allocation,
     BankStatement,
     Company,
@@ -162,6 +163,18 @@ export interface SaldeoService {
     readonly deleteSession: (account: string, id: string) => Promise<void>;
     // Confirmed items that still need marking in SaldeoSMART, with the invoices they settle.
     readonly unmarked: (session: Session) => { item: SessionItem; transaction: Transaction; invoices: { allocation: Allocation; invoice: OpenInvoice | undefined }[] }[];
+    // An agent run's claim on the session, written BEFORE its agent starts: the run on `agentRuns`, and for a marking
+    // run each settlement it is sent to mark set pending under its conversation. What each settlement's marking was
+    // comes back, for `releaseRun`.
+    readonly claimRun: (account: string, id: string, run: Omit<AgentRun, "startedAt">, transactionIds?: readonly string[]) => Promise<RunClaim>;
+    // Takes a claim back when its agent did not start: the run goes, and each settlement still pending under it gets
+    // back the marking it had.
+    readonly releaseRun: (account: string, id: string, claim: RunClaim) => Promise<Session>;
+}
+
+export interface RunClaim {
+    readonly conversationId: string;
+    readonly before: Readonly<Record<string, Marking | undefined>>;
 }
 
 const AGENT_PROPOSAL_SCORE = 75;
@@ -530,6 +543,46 @@ export const createService = (deps: ServiceDeps): SaldeoService => {
                 session,
                 confirmed.map((item) => item.transactionId),
             );
+            return session;
+        },
+        claimRun: async (account, id, run, transactionIds = []) => {
+            const before: Record<string, Marking | undefined> = {};
+            const session = await updateSession(deps.workspaceRoot, account, id, (current) => {
+                const marking: Marking = { status: "pending", at: now().toISOString(), conversationId: run.conversationId };
+                let next: Session = { ...current, agentRuns: [...current.agentRuns, { ...run, startedAt: now().toISOString() }] };
+                for (const transactionId of transactionIds) {
+                    next = withItem(next, transactionId, (item) => {
+                        if (item.decision?.status !== "confirmed") {
+                            throw new BadRequest(`transaction ${transactionId} is not confirmed, so there is nothing to mark`);
+                        }
+                        before[transactionId] = item.marking;
+                        return { ...item, marking };
+                    });
+                }
+                return next;
+            });
+            if (transactionIds.length > 0) {
+                await syncLedger(session, transactionIds);
+            }
+            return { conversationId: run.conversationId, before };
+        },
+        releaseRun: async (account, id, claim) => {
+            const taken = Object.keys(claim.before);
+            const session = await updateSession(deps.workspaceRoot, account, id, (current) => ({
+                ...current,
+                agentRuns: current.agentRuns.filter((run) => run.conversationId !== claim.conversationId),
+                items: current.items.map((item) => {
+                    if (!taken.includes(item.transactionId) || item.marking?.status !== "pending" || item.marking.conversationId !== claim.conversationId) {
+                        return item;
+                    }
+                    const { marking: _claimed, ...rest } = item;
+                    const previous = claim.before[item.transactionId];
+                    return previous === undefined ? rest : { ...rest, marking: previous };
+                }),
+            }));
+            if (taken.length > 0) {
+                await syncLedger(session, taken);
+            }
             return session;
         },
         ledger: (account) => readLedger(deps.workspaceRoot, account),
