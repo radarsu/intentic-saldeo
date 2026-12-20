@@ -91,7 +91,7 @@ const confirmPicked = (): void => {
                             <div class="flex flex-wrap items-center gap-2">
                                 <span class="font-medium text-content">{{ describe(proposal) }}</span>
                                 <StatusBadge :variant="proposal.score >= 80 ? `success` : proposal.score >= 50 ? `warning` : `neutral`" size="xs" :label="`${proposal.score}`" />
-                                <StatusBadge v-if="proposal.by === `agent`" variant="info" size="xs" label="agent" />
+                                <StatusBadge v-if="proposal.by === `agent`" variant="neutral" icon="robot" size="xs" label="agent" />
                                 <Button v-if="proposal.invoices.length > 0" size="small" class="ml-auto" @click="confirm(proposal)"><Icon name="check" /> Confirm</Button>
                             </div>
                             <ul class="list-disc pl-4 text-muted">

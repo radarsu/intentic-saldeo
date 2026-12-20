@@ -74,7 +74,7 @@ const apply = (): void => {
         <Card>
             <div class="flex flex-wrap items-center gap-2 text-sm">
                 <span class="font-medium text-content">{{ session.file.name }}</span>
-                <StatusBadge v-if="session.file.preset" variant="info" size="xs" :label="session.file.preset" />
+                <StatusBadge v-if="session.file.preset" variant="neutral" size="xs" verbatim :label="session.file.preset" />
                 <StatusBadge v-else variant="neutral" size="xs" label="unknown bank" />
                 <span class="text-xs text-muted">{{ session.file.rows }} rows · {{ session.file.encoding }} · delimiter "{{ session.file.delimiter === `\t` ? `tab` : session.file.delimiter }}" · header on line {{ session.file.headerRow + 1 }}</span>
             </div>

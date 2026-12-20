@@ -57,7 +57,7 @@ const csv = computed(() =>
                     <StatusBadge v-if="entry.verification?.paidInSaldeo" variant="success" size="xs" label="paid in Saldeo" />
                     <StatusBadge v-else-if="entry.marking?.status === `ok`" variant="success" size="xs" label="marked" />
                     <StatusBadge v-else-if="entry.marking?.status === `failed`" variant="danger" size="xs" label="marking failed" />
-                    <StatusBadge v-else-if="entry.marking?.status === `pending`" variant="info" size="xs" label="marking…" />
+                    <StatusBadge v-else-if="entry.marking?.status === `pending`" variant="info" icon="spinner" spin size="xs" label="marking…" />
                     <StatusBadge v-else variant="primary" size="xs" label="not in Saldeo yet" />
                 </template>
             </Row>
