@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { ExtensionServerApi } from "@intentic/extension-api";
 import type { Session } from "../src/core/contract.ts";
-import { activateServer, type CallerApi, connectionOf, connectionReader } from "../src/server/server.ts";
+import { activateServer, connectionOf, connectionReader } from "../src/server/server.ts";
 import { NotFound } from "../src/core/service.ts";
-import type { ToolsApi } from "../src/server/tools-api.ts";
 import { fakeFetch, type FakeState } from "./helpers/fake-saldeo.ts";
 
 /* The whole backend against a fake SaldeoSMART and a fake daemon: import → mapping → match → decide → agent → mark → verify. */
@@ -18,6 +17,17 @@ const CSV = `Data operacji;Kwota;Tytuł;Nadawca/Odbiorca;Numer konta
 2026-08-07;-25,00;OPŁATA ZA PROWADZENIE RACHUNKU;;
 2026-08-09;99,00;cośtam;;
 `;
+
+const manifest = JSON.parse(await readFile(new URL("../intentic-extension.json", import.meta.url), "utf8")) as {
+    readonly contributes: { readonly modelRoles: readonly { readonly id: string }[] };
+};
+// An extension's own job goes in `job`, and only one the manifest declares: `runRole` takes the sandbox's own jobs alone,
+// and the sandbox refuses the whole turn for any other name in it.
+const assertDeclaredJob = (start: Readonly<Record<string, unknown>>, job: string): void => {
+    assert.equal(start["job"], job);
+    assert.equal("runRole" in start, false);
+    assert.ok(manifest.contributes.modelRoles.some((role) => role.id === job), `the manifest declares no job "${job}"`);
+};
 
 let root = "";
 let handler: (request: Request) => Promise<Response | undefined>;
@@ -45,13 +55,13 @@ before(async () => {
         "saldeosmart-web": { id: "saldeosmart-web", kind: "browser", config: { platform: "saldeosmart-web" } },
         reddit: { id: "reddit", kind: "browser", config: { platform: "reddit" } },
     };
-    const api: ExtensionServerApi & { tools: ToolsApi } & CallerApi = {
+    const api = {
         apiVersion: "2.14.0",
         workspaceRoot: root,
         extensionDir: root,
-        log: (message) => logs.push(message),
+        log: (message: string) => logs.push(message),
         routes: {
-            mount: (mounted) => {
+            mount: (mounted: typeof handler) => {
                 handler = mounted;
             },
         },
@@ -63,7 +73,7 @@ before(async () => {
         },
         daemon: {
             // Starting a turn as whoever pressed: the turn is recorded with the assertion it carried.
-            asCaller: (caller) => ({
+            asCaller: (caller: { readonly assertion: string }) => ({
                 json: async <T>(path: string, init?: RequestInit): Promise<T> => {
                     assert.equal(path, "/agent");
                     agentStarts.push({ ...(JSON.parse(String(init?.body)) as Record<string, unknown>), as: caller.assertion });
@@ -92,7 +102,7 @@ before(async () => {
                 return connection as T;
             },
         },
-    };
+    } as unknown as ExtensionServerApi;
     // The fake answers instantly; the real limiter (20 a minute) would make this file wait a minute per twenty calls.
     activateServer(api, { extensionId: "intentic.saldeo" }, { clientOptions: { fetch: fakeFetch(state), perMinute: 10_000 } });
 });
@@ -176,7 +186,7 @@ test("asking the agent starts an isolated, unattended turn that names the sessio
     assert.equal(start["conversationId"], asked.body.conversationId);
     assert.equal(start["isolated"], true);
     assert.equal(start["unattended"], true);
-    assert.equal(start["runRole"], "saldeo-reconcile");
+    assertDeclaredJob(start, "saldeo-reconcile");
     assert.equal(start["agent"], "anthropic");
     assert.equal(start["model"], "claude-x");
     // The pick is the person's only with them behind it: a run the extension starts as itself takes its job's setup.
@@ -238,6 +248,7 @@ test("marking goes through a SaldeoSMART (web) browser account and nothing else;
     assert.equal(marked.body.items, 2);
     const start = agentStarts[1];
     assert.ok(start);
+    assertDeclaredJob(start, "saldeo-mark");
     // Nobody named behind the request: the extension starts it as itself.
     assert.equal(start["as"], undefined);
     assert.match(String(start["prompt"]), /FV\/101\/2016/);

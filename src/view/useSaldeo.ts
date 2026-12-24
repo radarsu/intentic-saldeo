@@ -13,7 +13,7 @@ import type {
     StatusResponse,
 } from "../core/wire.ts";
 import { refreshBadge } from "../badge.ts";
-import { backendOf, host } from "../host.ts";
+import { host } from "../host.ts";
 
 // The view's reads and writes, all through the extension's own backend namespace; no `permissions.sandbox` entry is
 // needed for that. Query keys start with `saldeo`, the name the manifest's `contributes.files` invalidates when the
@@ -24,7 +24,7 @@ const KEY = `saldeo`;
 export const post = (body: unknown, method = `POST`): RequestInit => ({ method, body: JSON.stringify(body), headers: { "content-type": `application/json` } });
 
 export const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
-    const response = await backendOf(host()).request(path, init);
+    const response = await host().backend.request(path, init);
     const text = await response.text();
     let parsed: unknown;
     try {

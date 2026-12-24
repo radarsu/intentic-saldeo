@@ -167,15 +167,15 @@ importers:
   .:
     dependencies:
       '@intentic/extension-api':
-        specifier: ^1.326.0
-        version: 1.326.0(vue@3.5.43(typescript@6.0.3))
+        specifier: ^1.469.0
+        version: 1.469.0(vue@3.5.43(typescript@6.0.3))
       '@intentic/extension-ui':
-        specifier: ^1.326.0
-        version: 1.326.0(vue@3.5.43(typescript@6.0.3))
+        specifier: ^1.469.0
+        version: 1.469.0(vue@3.5.43(typescript@6.0.3))
     devDependencies:
       '@intentic/extension-manifest':
-        specifier: ^1.326.0
-        version: 1.326.0
+        specifier: ^1.469.0
+        version: 1.469.0
       '@tanstack/vue-query':
         specifier: ^5.104.1
         version: 5.104.1(vue@3.5.43(typescript@6.0.3))
@@ -198,8 +198,8 @@ importers:
         specifier: ^3.3.12
         version: 3.3.12(typescript@6.0.3)
       zod:
-        specifier: ^4.6.5
-        version: 4.6.5
+        specifier: ^4.6.7
+        version: 4.6.7
 
 packages:
 
@@ -376,56 +376,87 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@intentic/base@1.326.0':
-    resolution: {integrity: sha512-HO4z5mrjmIGEOcF9DDc2kfI68kVS3AZ9A32ysMUV94wXkZ4riylBmv8XT+WTyuv1Bc++8Wgiv5tD0/+FobtzUw==}
+  '@intentic/base@1.469.0':
+    resolution: {integrity: sha512-Gn66yv1wXnDanP5LzG5K6zWVCdErYyRw86iO4amb7DHpyfBNcUc49bU5L+5639Z8MRsbqcF6ZSo6Gu2fIrG7iA==}
 
-  '@intentic/constants@1.326.0':
-    resolution: {integrity: sha512-1txhHh/j4C0HED09/VKMguHstB+iNYq/9azvBN3AO6H/uL9kY/xX6UnSh7Pk/QfTlniDAdDWLyG06+7h8xUC4g==}
+  '@intentic/constants@1.469.0':
+    resolution: {integrity: sha512-hv8q5tLMnJcxEczOlbiMVOGBKs8Z6JdPoNIKZ2ZpSb14dytiYdEXfAbBUwZmMr2UseyL7ZBcPvE+5o9YLyZKrA==}
 
-  '@intentic/extension-api@1.326.0':
-    resolution: {integrity: sha512-whwSlzRTD0jrqiRy7Sybx/FgJXxLqeJx2ALj2YF9UVSDeYVUleCI8QCIX/et0lZIQIPqebiTyFEbPLEP6jX9eg==}
+  '@intentic/extension-api@1.469.0':
+    resolution: {integrity: sha512-My3PVNe5O/G7HwowToPe7cwU9W/QGCGVKvsUjQ66e282vHAgrscMsQio4KPfFiDmI4NJdzmQsB7uCrBo0qpjtg==}
+    peerDependencies:
+      vue: '3'
+    peerDependenciesMeta:
+      vue:
+        optional: true
+
+  '@intentic/extension-manifest@1.469.0':
+    resolution: {integrity: sha512-wbSnmsKfGc1cDuOYPTktIwUB8Bx7DVisv8gzn3ImMnQvymHO5AU64O6q88H3txtF/3LIfFrDtFGghhUR3sx37w==}
+
+  '@intentic/extension-ui@1.469.0':
+    resolution: {integrity: sha512-6yBMEvYW+HPmERZSCWowPxViue9MSvPrmTIlm+MeIEPZJ9uzFPm23MUMxkBAQNY5RMYz6WEJLkueImfHQvBJxQ==}
+    hasBin: true
     peerDependencies:
       vue: '3'
 
-  '@intentic/extension-manifest@1.326.0':
-    resolution: {integrity: sha512-p4Z00fpfwyDnUma3nJjUzu62w5abnnTI/9LuFWglyYreD/K9fMo+HJX4vFUjKBVsvwTA5dhBfcym4NcOGNT+oA==}
+  '@intentic/registry@1.469.0':
+    resolution: {integrity: sha512-1U9WVUOMc7hBQ+43GHiAMidN/ffGn4O5+YqOKdbpVwl7BgN47QxoL2uHyrlmdK3Qm+1uNM/fmpArmOCC0M5lRQ==}
 
-  '@intentic/extension-ui@1.326.0':
-    resolution: {integrity: sha512-+KKYfDkd0vplNXwJiHWq4nm2g0PE5kSuEirCTC1VUufdZvG3I9+fHKbXqfayjvuhAEb/j/NU3/Lp+BAjmUYaWA==}
-    peerDependencies:
-      vue: '3'
-
-  '@intentic/registry@1.326.0':
-    resolution: {integrity: sha512-iqLAqH1N20XJCH0bzfWxn3EEpBshC5+35a5QYs4cIaTqSZADhINa8mRYVQ1JMPossnVj6mtzVym/8cCg8rJWig==}
-
-  '@intentic/sandbox-contract@1.326.0':
-    resolution: {integrity: sha512-3gCFBe9W03z79NQe0wl/XBzTWErWz1hZU8fDpNTHyYVJEHxHrR+W4asP3fFTY+B6jjzW38NxeyVEnNENiMWVag==}
+  '@intentic/sandbox-contract@1.469.0':
+    resolution: {integrity: sha512-+yKVKVh4esLee69WWSsjZL/AcCIqJbr4FhkIA7Jjdw3LWid3x5rKQv7VZPhpLxd+qTqcDq5OolUTTosBzvybkA==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
-  '@orpc/client@1.15.4':
-    resolution: {integrity: sha512-8Iv2K8Rj8hf6xHCTxmQ+gxgiY6EATDossQk4gdt3oSbGVV0x2RSeLtRK9Zry+KVsmOqPJfnLahfRp7H2rQ/Vgg==}
+  '@noble/ciphers@2.2.0':
+    resolution: {integrity: sha512-Z6pjIZ/8IJcCGzb2S/0Px5J81yij85xASuk1teLNeg75bfT07MV3a/O2Mtn1I2se43k3lkVEcFaR10N4cgQcZA==}
+    engines: {node: '>= 20.19.0'}
 
-  '@orpc/contract@1.15.4':
-    resolution: {integrity: sha512-mxH+kuIsKz7BGsoqDHShnMjKG7GvCMGpvxTtJnkpbowIp2iBz8XiWosiWBybZcUl1Dy9W77TyOk6pNqG5I4D6w==}
+  '@noble/ciphers@2.4.0':
+    resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
+    engines: {node: '>= 20.19.0'}
 
-  '@orpc/shared@1.15.4':
-    resolution: {integrity: sha512-syNylxXmv1WnroSDUvtYjuvu0YMAYzkLTjFPa0CggnaF3DH2YmAnRS5GGGzSPRAbhMtRAXArIoM7GVrRNKHxng==}
+  '@noble/curves@2.2.0':
+    resolution: {integrity: sha512-T/BoHgFXirb0ENSPBquzX0rcjXeM6Lo892a2jlYJkqk83LqZx0l1Of7DzlKJ6jkpvMrkHSnAcgb5JegL8SeIkQ==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.2.0':
+    resolution: {integrity: sha512-IYqDGiTXab6FniAgnSdZwgWbomxpy9FtYvLKs7wCUs2a8RkITG+DFGO1DM9cr+E3/RgADRpFjrKVaJ1z6sjtEg==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.4.0':
+    resolution: {integrity: sha512-X5XaVWZIBCT7HHZGm5I7ZQXDwLG+bGXuSrMQAW+7Zvl87h1kmc1ZB1VSRJcpUfoUrGQp4Fkoxm5kZ+Ms+aW+eA==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/post-quantum@0.6.1':
+    resolution: {integrity: sha512-+pormrDZwjRw05U8ADK4JpHejo87+gBd+muRBB/ozztH5yhDLMDF4jHQWN3NQQAsu1zBNPWTG0ZwVI0CR29H0A==}
+    engines: {node: '>= 20.19.0'}
+
+  '@orpc/client@1.16.1':
+    resolution: {integrity: sha512-y2aEfZqD6QKAmTObFbzG0yCiMC1iP3PmCy8t+8y/u3P9iaIcB8Ur09OZdVSg+sbTWiqXfbm5smCukDaN/nmwBw==}
+
+  '@orpc/contract@1.16.1':
+    resolution: {integrity: sha512-DXpRqxZxDPQ/ijMQi/PNdSskzP6CFBWJF7JC/DrBC1GeSWhSq6Ib5bS6iAq23ZwZuCaRyq7ApH6cxlIfcEJDWA==}
+
+  '@orpc/openapi-client@1.16.1':
+    resolution: {integrity: sha512-aHK6SjG878M/PjY49eW50OSDcqlEDwgnv2UKmEnu2ol2NcRLcn6Wt1p+7gjFy7W53lZ55u6SnV/LFQXlpmuihg==}
+
+  '@orpc/shared@1.16.1':
+    resolution: {integrity: sha512-O8WIhgMXuQXMLVbPEmfeyJgXfNGPGLFRp/2vHFmoYgXlxgTZtMmybi8OWn17tt2uT7xQt4z/vWHpn1yD7EQ65g==}
     peerDependencies:
       '@opentelemetry/api': '>=1.9.0'
     peerDependenciesMeta:
       '@opentelemetry/api':
         optional: true
 
-  '@orpc/standard-server-fetch@1.15.4':
-    resolution: {integrity: sha512-u6zQDx/tUgNUWDQstJMbWkCKsecp9j+4WHWoPmNNuk2PyRdD6FEmvJJs23CAKa5njKu2V8aMzuuL9AW3jechuw==}
+  '@orpc/standard-server-fetch@1.16.1':
+    resolution: {integrity: sha512-UoIVjrCbQ3R8+W6fArVpX18A66wTdty6W2L/aFegCsGDd3vq7rlCeVIo3R3hRDY0lV9iY392kAHe/9ul/ProOg==}
 
-  '@orpc/standard-server-peer@1.15.4':
-    resolution: {integrity: sha512-qWH7gf+8Iv2oXVIQZIQIvAyk2LYUHcj0CXF+AKF5WzHU22vJInD4FKbl8+UesVU+nT8O+BrVmOXzrQ40TqngpQ==}
+  '@orpc/standard-server-peer@1.16.1':
+    resolution: {integrity: sha512-AL9g2RxdM17APwkHbgqmqYv/9IIkuanpNSVuXw4+R27zQWx+4O2aq7ovfpmgGy3TJnoU5ZpZYh8ZBKt2fJPnUg==}
 
-  '@orpc/standard-server@1.15.4':
-    resolution: {integrity: sha512-woaFpUJavYPiqRQ0Eh716jOHRZ7o84mPpmEPS79bBUJNDilGEj2OBSjbHV2ez4FYdVnEnlbg+rYy7sX3PwwENA==}
+  '@orpc/standard-server@1.16.1':
+    resolution: {integrity: sha512-f8Ejzey83F/EXA1kugCyuPcE0TFJyUtxopEZ3vr/aqAOFdr45tIFlQl/v1VkpZAKmt3RP9KiAZGyesv5rhJltA==}
 
   '@oxc-project/types@0.152.0':
     resolution: {integrity: sha512-oM/5rLBm2tPkg0iBgkH/FOeR3PCDpY19GTgAZjMFM8h9WI9VW7cLgzp6nwtarYKmovavIQZ+Fe/RKX/8C8O/Rw==}
@@ -801,9 +832,6 @@ packages:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
-  tslib@2.8.1:
-    resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
-
   type-fest@5.9.0:
     resolution: {integrity: sha512-yANm3Jr3GiJ1qgJlxGAVxTOIcEOk1rhQHamlXtnrCK7EHP4HeM9OGxtMg/W7HFdrVzw/ZWJKGVIJusVH85sLtw==}
     engines: {node: '>=20'}
@@ -887,8 +915,8 @@ packages:
       typescript:
         optional: true
 
-  zod@4.6.5:
-    resolution: {integrity: sha512-v5l/aFXZQeai4awLbOpSoHecE9UiMrnfx75tEXLjNonXVARxQ5mOeipTjROUchszUNCqnE+hqAMujRsRHsut2Q==}
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
 
@@ -983,91 +1011,122 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@intentic/base@1.326.0':
-    dependencies:
-      tslib: 2.8.1
+  '@intentic/base@1.469.0': {}
 
-  '@intentic/constants@1.326.0': {}
+  '@intentic/constants@1.469.0': {}
 
-  '@intentic/extension-api@1.326.0(vue@3.5.43(typescript@6.0.3))':
+  '@intentic/extension-api@1.469.0(vue@3.5.43(typescript@6.0.3))':
     dependencies:
-      '@intentic/sandbox-contract': 1.326.0
-      '@orpc/contract': 1.15.4
-      tslib: 2.8.1
+      '@intentic/base': 1.469.0
+      '@intentic/extension-manifest': 1.469.0
+      '@intentic/sandbox-contract': 1.469.0
+      '@orpc/client': 1.16.1
+      '@orpc/contract': 1.16.1
+      '@orpc/openapi-client': 1.16.1
+    optionalDependencies:
       vue: 3.5.43(typescript@6.0.3)
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@intentic/extension-manifest@1.326.0':
+  '@intentic/extension-manifest@1.469.0':
     dependencies:
-      '@intentic/base': 1.326.0
-      tslib: 2.8.1
-      zod: 4.6.5
+      '@intentic/base': 1.469.0
+      zod: 4.6.7
 
-  '@intentic/extension-ui@1.326.0(vue@3.5.43(typescript@6.0.3))':
+  '@intentic/extension-ui@1.469.0(vue@3.5.43(typescript@6.0.3))':
     dependencies:
       primevue: 4.5.5(vue@3.5.43(typescript@6.0.3))
       vue: 3.5.43(typescript@6.0.3)
 
-  '@intentic/registry@1.326.0':
+  '@intentic/registry@1.469.0':
     dependencies:
-      tslib: 2.8.1
-      zod: 4.6.5
+      '@intentic/extension-manifest': 1.469.0
+      zod: 4.6.7
 
-  '@intentic/sandbox-contract@1.326.0':
+  '@intentic/sandbox-contract@1.469.0':
     dependencies:
-      '@intentic/base': 1.326.0
-      '@intentic/constants': 1.326.0
-      '@intentic/extension-manifest': 1.326.0
-      '@intentic/registry': 1.326.0
-      '@orpc/contract': 1.15.4
-      tslib: 2.8.1
-      zod: 4.6.5
+      '@intentic/base': 1.469.0
+      '@intentic/constants': 1.469.0
+      '@intentic/extension-manifest': 1.469.0
+      '@intentic/registry': 1.469.0
+      '@noble/ciphers': 2.4.0
+      '@noble/curves': 2.2.0
+      '@noble/hashes': 2.4.0
+      '@noble/post-quantum': 0.6.1
+      '@orpc/contract': 1.16.1
+      zod: 4.6.7
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
-  '@orpc/client@1.15.4':
+  '@noble/ciphers@2.2.0': {}
+
+  '@noble/ciphers@2.4.0': {}
+
+  '@noble/curves@2.2.0':
     dependencies:
-      '@orpc/shared': 1.15.4
-      '@orpc/standard-server': 1.15.4
-      '@orpc/standard-server-fetch': 1.15.4
-      '@orpc/standard-server-peer': 1.15.4
+      '@noble/hashes': 2.2.0
+
+  '@noble/hashes@2.2.0': {}
+
+  '@noble/hashes@2.4.0': {}
+
+  '@noble/post-quantum@0.6.1':
+    dependencies:
+      '@noble/ciphers': 2.2.0
+      '@noble/curves': 2.2.0
+      '@noble/hashes': 2.2.0
+
+  '@orpc/client@1.16.1':
+    dependencies:
+      '@orpc/shared': 1.16.1
+      '@orpc/standard-server': 1.16.1
+      '@orpc/standard-server-fetch': 1.16.1
+      '@orpc/standard-server-peer': 1.16.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/contract@1.15.4':
+  '@orpc/contract@1.16.1':
     dependencies:
-      '@orpc/client': 1.15.4
-      '@orpc/shared': 1.15.4
+      '@orpc/client': 1.16.1
+      '@orpc/shared': 1.16.1
       '@standard-schema/spec': 1.1.0
       openapi-types: 12.1.3
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/shared@1.15.4':
+  '@orpc/openapi-client@1.16.1':
+    dependencies:
+      '@orpc/client': 1.16.1
+      '@orpc/contract': 1.16.1
+      '@orpc/shared': 1.16.1
+      '@orpc/standard-server': 1.16.1
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+
+  '@orpc/shared@1.16.1':
     dependencies:
       radash: 12.1.1
       type-fest: 5.9.0
 
-  '@orpc/standard-server-fetch@1.15.4':
+  '@orpc/standard-server-fetch@1.16.1':
     dependencies:
-      '@orpc/shared': 1.15.4
-      '@orpc/standard-server': 1.15.4
+      '@orpc/shared': 1.16.1
+      '@orpc/standard-server': 1.16.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/standard-server-peer@1.15.4':
+  '@orpc/standard-server-peer@1.16.1':
     dependencies:
-      '@orpc/shared': 1.15.4
-      '@orpc/standard-server': 1.15.4
+      '@orpc/shared': 1.16.1
+      '@orpc/standard-server': 1.16.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
-  '@orpc/standard-server@1.15.4':
+  '@orpc/standard-server@1.16.1':
     dependencies:
-      '@orpc/shared': 1.15.4
+      '@orpc/shared': 1.16.1
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -1426,8 +1485,6 @@ snapshots:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
 
-  tslib@2.8.1: {}
-
   type-fest@5.9.0:
     dependencies:
       tagged-tag: 1.0.0
@@ -1470,4 +1527,4 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  zod@4.6.5: {}
+  zod@4.6.7: {}

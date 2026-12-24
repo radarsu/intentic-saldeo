@@ -16,7 +16,7 @@ import {
 import { computed, ref } from "vue";
 import type { Allocation, DecideAsk, Session } from "../core/contract.ts";
 import { host } from "../host.ts";
-import { askAgent as startAsking, dismissStartFailure, isStarting, markPaid, startFailure } from "./agentRuns.ts";
+import { askAgent as startAsking, markPaid, START } from "./agentRuns.ts";
 import { pickOf } from "./format.ts";
 import MatchRow from "./MatchRow.vue";
 import type { useSessionActions } from "./useSaldeo.ts";
@@ -100,11 +100,18 @@ const guard = async (wrote: string, run: () => Promise<unknown>): Promise<void> 
 const decide = (transactionId: string, status: DecideAsk, invoices?: readonly Allocation[], note?: string): Promise<void> =>
     guard(`deciding`, () => props.actions.decide.mutateAsync({ id: props.session.id, transactionId, status, ...(invoices === undefined ? {} : { invoices }), ...(note === undefined ? {} : { note }) }));
 
-// The two agent starts are the module's (agentRuns.ts): they outlive this pane, a second press while one is in flight
-// runs nothing, and the agents board opens at the press, not after the answer.
+// The two agent starts are runs of the window's ledger (agentRuns.ts): they outlive this pane, a second press while one is
+// in flight runs nothing, and the agents board opens at the press, not after the answer. A refusal said after the owner
+// left the session is still here when they come back.
+const asking = api.operations.use(() => START(props.account, props.session.id, `resolve`));
+const marking = api.operations.use(() => START(props.account, props.session.id, `mark`));
+const startNotices = computed(() =>
+    [asking, marking].flatMap(({ failure, dismiss }) => (failure.value === undefined ? [] : [{ notice: noticeFrom(new Error(failure.value.detail), failure.value.title), dismiss }])),
+);
+
 const askAgent = async (): Promise<void> => {
     const pick = askModel.overridden.value ? pickOf(askModel.model.value) : undefined;
-    if ((await startAsking(props.account, props.session, pick)) === `started`) {
+    if (await startAsking(props.account, props.session, pick)) {
         askModel.clear();
     }
 };
@@ -116,20 +123,10 @@ const mark = async (): Promise<void> => {
         return;
     }
     const pick = markModel.overridden.value ? pickOf(markModel.model.value) : undefined;
-    if ((await markPaid(props.account, props.session, browserAccount, pick)) === `started`) {
+    if (await markPaid(props.account, props.session, browserAccount, pick)) {
         markModel.clear();
     }
 };
-
-// A refusal said after the owner left the session is still here when they come back.
-const startNotices = computed(() =>
-    ([`resolve`, `mark`] as const).flatMap((kind) => {
-        const failure = startFailure(props.account, props.session.id, kind);
-        return failure === undefined ? [] : [{ kind, notice: noticeFrom(new Error(failure), kind === `mark` ? `starting the marking run` : `asking the agent`) }];
-    }),
-);
-const asking = computed(() => isStarting(props.account, props.session.id, `resolve`));
-const marking = computed(() => isStarting(props.account, props.session.id, `mark`));
 
 const remove = (): Promise<void> =>
     guard(`deleting the session`, async () => {
@@ -164,7 +161,7 @@ const lastRun = computed(() => props.session.agentRuns[props.session.agentRuns.l
 
         <Notice v-if="skipped.length > 0" :of="{ tone: `warning`, title: `${skipped.length} row${skipped.length === 1 ? `` : `s`} could not be read`, detail: skipped.map((entry) => `row ${entry.row}: ${entry.reason}`).join(`; `) }" />
         <Notice v-if="notice" :of="notice" @dismiss="notice = undefined" />
-        <Notice v-for="entry in startNotices" :key="entry.kind" :of="entry.notice" @dismiss="dismissStartFailure(account, session.id, entry.kind)" />
+        <Notice v-for="entry in startNotices" :key="entry.notice.title" :of="entry.notice" @dismiss="entry.dismiss()" />
 
         <div class="flex flex-wrap items-center gap-2">
             <Button size="small" :disabled="counts.confident === 0" @click="guard(`confirming`, () => actions.confirmAll.mutateAsync(session.id))">
@@ -177,7 +174,7 @@ const lastRun = computed(() => props.session.agentRuns[props.session.agentRuns.l
                 :picker="askModel"
                 :hint="mayPropose ? `Resolve the ${counts.unresolved} unresolved rows with the saldeo tools; proposals come back here for you to confirm` : `The card's 'Let the agent propose matches' switch is off`"
                 :disabled="counts.unresolved === 0 || !mayPropose"
-                :loading="asking"
+                :loading="asking.busy.value"
                 @run="askAgent"
             />
             <AgentRunButton
@@ -187,7 +184,7 @@ const lastRun = computed(() => props.session.agentRuns[props.session.agentRuns.l
                 :picker="markModel"
                 :hint="browserAccounts.length === 0 ? `Needs the SaldeoSMART (web) browser account: the API cannot write payments` : `Starts a browser run over ${counts.unmarked} confirmed settlement${counts.unmarked === 1 ? `` : `s`}`"
                 :disabled="counts.unmarked === 0 || browserAccounts.length === 0"
-                :loading="marking"
+                :loading="marking.busy.value"
                 @run="mark"
             />
             <button v-if="browserAccounts.length === 0" type="button" :class="ui.linkButton()" @click="api.navigate(`/capabilities`)">Connect SaldeoSMART (web) to mark invoices paid</button>

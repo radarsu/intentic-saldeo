@@ -9,7 +9,7 @@
     "art": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><rect width=\"32\" height=\"32\" fill=\"#1F6F5F\"/><path d=\"M6.5 4.5h12.4l5.6 5.6v17.4H6.5z\" fill=\"#fff\"/><path d=\"M18.9 4.5l5.6 5.6h-5.6z\" fill=\"#B9E4D6\"/><rect x=\"9.4\" y=\"13.2\" width=\"9.2\" height=\"2\" rx=\"1\" fill=\"#1F6F5F\"/><rect x=\"9.4\" y=\"17.2\" width=\"7\" height=\"2\" rx=\"1\" fill=\"#1F6F5F\"/><circle cx=\"22.5\" cy=\"22.5\" r=\"6\" fill=\"#FFC24D\"/><path d=\"M19.6 22.6l2 2 3.6-3.9\" fill=\"none\" stroke=\"#1F6F5F\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
     "icon": "credit-card",
     "engines": {
-        "intentic": "^2.53.0"
+        "intentic": "^2.76.0"
     },
     "entry": "dist/extension.js",
     "server": "dist/server.js",
@@ -17,6 +17,22 @@
         "daemon": ["GET /capabilities/*/connection", "POST /agent"]
     },
     "contributes": {
+        "modelRoles": [
+            {
+                "id": "saldeo-reconcile",
+                "label": "Payment matching",
+                "explanation": "The agent started by Ask the agent on a Saldeo session: it looks for the invoice behind each payment nobody matched.",
+                "icon": "credit-card",
+                "setup": "medium"
+            },
+            {
+                "id": "saldeo-mark",
+                "label": "Marking invoices paid",
+                "explanation": "The agent started by Mark as paid on a Saldeo session: it marks the payments you confirmed in SaldeoSMART, in your signed-in browser.",
+                "icon": "check-square",
+                "setup": "medium"
+            }
+        ],
         "views": [
             {
                 "id": "saldeo",

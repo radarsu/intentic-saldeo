@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ExtensionServerApi, ExtensionServerContext } from "@intentic/extension-api";
-import { DEFAULT_BASE_URL, type Session } from "../core/contract.ts";
+import { type AgentRun, DEFAULT_BASE_URL, type Session } from "../core/contract.ts";
 import { formatAmount } from "../core/money.ts";
 import { SaldeoError, type SaldeoClientOptions } from "../core/saldeo/client.ts";
 import { type AccountConnection, BadRequest, createService, NotFound, type SaldeoService, ScopeRefused, scopesOf } from "../core/service.ts";
@@ -17,7 +17,10 @@ import { toolsOf } from "./tools-api.ts";
 // turn granted the card, on every runtime, and forwards the card's settings with each call.
 
 const TITLE_MAX = 80;
-const RUN_ROLE = "saldeo-reconcile";
+// The job each run is, as the manifest declares it (`contributes.modelRoles`): the setup the owner gave it on the Jobs page
+// decides the model. (2026-12-23) Sent as `runRole` until then, which takes the sandbox's own jobs alone, so both starts
+// were refused.
+const JOBS = { resolve: "saldeo-reconcile", mark: "saldeo-mark" } as const satisfies Record<AgentRun["kind"], string>;
 
 interface ConnectionRead {
     readonly id: string;
@@ -133,19 +136,6 @@ export const markPrompt = (session: Session, browserAccount: string, items: Retu
     ].join("\n\n");
 };
 
-// (2026-12-14) What this backend uses of the host's api that arrived in extension API 2.53.0, after the published
-// @intentic/extension-api it builds against: who pressed (`caller`) and starting a turn as them (`daemon.asCaller`). The
-// manifest's `engines.intentic` floor (^2.53.0) guarantees both at runtime; drop this for the SDK's own types once the
-// dependency is at least that.
-export interface PressedBy {
-    readonly kind: string;
-    readonly assertion: string;
-}
-export interface CallerApi {
-    readonly caller: (request: Request) => PressedBy | undefined;
-    readonly daemon: { asCaller(caller: PressedBy): Pick<ExtensionServerApi["daemon"], "json"> };
-}
-
 export interface ServerOptions {
     readonly clientOptions?: SaldeoClientOptions;
 }
@@ -171,15 +161,14 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
     // names (2026-12-14), so a pick sent without the person behind it would be dropped.
     const startAgent = async (
         request: Request,
+        kind: AgentRun["kind"],
         prompt: string,
         title: string,
         conversationId: string,
         pick: Readonly<Record<string, unknown>> | undefined,
     ): Promise<AgentStart> => {
-        // SAFETY: the host this runs in is at least 2.53.0 (`engines.intentic`), whose api carries what CallerApi types.
-        const pressing = api as unknown as CallerApi;
-        const caller = pressing.caller(request);
-        const doors = caller === undefined ? api.daemon : pressing.daemon.asCaller(caller);
+        const caller = api.caller(request);
+        const doors = caller === undefined ? api.daemon : api.daemon.asCaller(caller);
         await doors.json(`/agent`, {
             method: "POST",
             body: JSON.stringify({
@@ -187,7 +176,7 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
                 conversationId,
                 isolated: true,
                 unattended: true,
-                runRole: RUN_ROLE,
+                job: JOBS[kind],
                 ...(pick ?? {}),
                 title: title.slice(0, TITLE_MAX),
             }),
@@ -296,7 +285,7 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
                     }
                     const conversationId = mintConversationId("resolve", session.id, Date.now());
                     await claimedStart(account, id, { kind: "resolve", conversationId }, [], () =>
-                        startAgent(request, resolvePrompt(session, unresolved.length), resolveTitle(session, unresolved.length), conversationId, input.pick),
+                        startAgent(request, "resolve", resolvePrompt(session, unresolved.length), resolveTitle(session, unresolved.length), conversationId, input.pick),
                     );
                     return json({ conversationId, items: unresolved.length });
                 });
@@ -321,7 +310,7 @@ export const activateServer = (api: ExtensionServerApi, _context: ExtensionServe
                         id,
                         { kind: "mark", conversationId },
                         items.map((entry) => entry.item.transactionId),
-                        () => startAgent(request, markPrompt(session, browserAccount, items), markTitle(session, items.length), conversationId, input.pick),
+                        () => startAgent(request, "mark", markPrompt(session, browserAccount, items), markTitle(session, items.length), conversationId, input.pick),
                     );
                     return json({ conversationId, items: items.length });
                 });

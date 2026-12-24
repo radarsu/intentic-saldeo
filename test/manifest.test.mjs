@@ -34,8 +34,9 @@ test(`the tools come from the backend per API card, for every runtime, and no Cl
     assert.equal(api.mcp, undefined, `the alias would be a second way to the same tools`);
     assert.ok(manifest.server, `api.tools.serve is the backend's`);
     assert.equal(manifest.contributes.agent, undefined, `a skill in a plugin reaches Claude Code alone`);
-    // contributes.tools needs a 2.20 host; starting a turn as whoever pressed (api.caller, daemon.asCaller) a 2.53 one.
-    assert.match(manifest.engines.intentic, /^\^2\.53\./u, `the backend needs a 2.53 host`);
+    // contributes.tools needs a 2.20 host; starting a turn as whoever pressed (api.caller, daemon.asCaller) a 2.53 one;
+    // a start held by the window (api.operations) a 2.76 one.
+    assert.match(manifest.engines.intentic, /^\^2\.76\./u, `the views need a 2.76 host`);
 });
 
 test(`the two cards: an API card with the permission switches, and a browser card for the writes the API lacks`, () => {

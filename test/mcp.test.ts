@@ -27,14 +27,14 @@ const card = (id: string, switches: Record<string, string> = {}) => ({
 
 before(async () => {
     root = await mkdtemp(join(tmpdir(), "saldeo-mcp-"));
-    const api: ExtensionServerApi & { tools: ToolsApi } = {
+    const api = {
         apiVersion: "2.14.0",
         workspaceRoot: root,
         extensionDir: root,
         log: () => {},
         routes: { mount: () => {} },
         tools: {
-            serve: (tools) => {
+            serve: (tools: typeof served) => {
                 served = tools;
             },
         },
@@ -49,7 +49,7 @@ before(async () => {
             request: () => Promise.reject(new Error("unused")),
             json: () => Promise.reject(new Error("the tools read the card the host handed, never the daemon")),
         },
-    };
+    } as unknown as ExtensionServerApi;
     activateServer(api, { extensionId: "intentic.saldeo" }, { clientOptions: { fetch: fakeFetch(state), perMinute: 10_000 } });
 });
 after(async () => {

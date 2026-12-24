@@ -13,11 +13,11 @@
         "verify": "pnpm run build && pnpm run typecheck && pnpm run test"
     },
     "dependencies": {
-        "@intentic/extension-api": "^1.326.0",
-        "@intentic/extension-ui": "^1.326.0"
+        "@intentic/extension-api": "^1.469.0",
+        "@intentic/extension-ui": "^1.469.0"
     },
     "devDependencies": {
-        "@intentic/extension-manifest": "^1.326.0",
+        "@intentic/extension-manifest": "^1.469.0",
         "@tanstack/vue-query": "^5.104.1",
         "@types/node": "^24.19.1",
         "@vitejs/plugin-vue": "^6.0.9",
@@ -25,6 +25,6 @@
         "vite": "^8.3.2",
         "vue": "^3.5.43",
         "vue-tsc": "^3.3.12",
-        "zod": "^4.6.5"
+        "zod": "^4.6.7"
     }
 }
