@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FilterBar, Notice, Row, RowGroup, SegmentedControl, SkeletonRows, SkeletonSnapshot, StatusBadge, timeAgo, ui, vSkeletonSource } from "@intentic/extension-ui";
+import { Await, FilterBar, Notice, Row, RowGroup, SegmentedControl, SkeletonRows, StatusBadge, ui } from "@intentic/extension-ui";
 import { computed, ref, toRef } from "vue";
 import { money } from "./format.ts";
 import { useInvoices } from "./useSaldeo.ts";
@@ -38,34 +38,36 @@ const today = new Date().toISOString().slice(0, 10);
                 <SegmentedControl v-model="months" size="xs" :options="[{ label: `3 mo`, value: `3` }, { label: `6 mo`, value: `6` }, { label: `12 mo`, value: `12` }]" />
             </template>
         </FilterBar>
-        <Notice v-if="invoices.error.value" :of="{ tone: `danger`, title: `Could not read invoices`, detail: invoices.error.value.message }" />
+        <Notice v-if="invoices.error.value" :of="{ tone: `danger`, title: `Could not read invoices`, detail: invoices.error.value }" />
         <!-- A read from SaldeoSMART takes seconds: the company's list as it last looked here stands in, hand-drawn rows until
              it has been seen once. Per company, since one office's clients owe very different numbers of invoices. -->
-        <SkeletonSnapshot v-if="invoices.isLoading.value" :of="`saldeo.invoices:${company}`" label="Reading invoices from SaldeoSMART">
-            <RowGroup role="status" aria-busy="true" aria-label="Reading invoices from SaldeoSMART">
-                <template #label><span class="skeleton block h-2.5 w-24" aria-hidden="true"></span></template>
-                <SkeletonRows :rows="5" description control />
+        <Await :of="invoices.loaded.value" :imprint="`saldeo.invoices:${company}`" label="Reading invoices from SaldeoSMART">
+            <template #fallback>
+                <RowGroup role="status" aria-busy="true" aria-label="Reading invoices from SaldeoSMART">
+                    <template #label><span class="skeleton block h-2.5 w-24" aria-hidden="true"></span></template>
+                    <SkeletonRows :rows="5" description control />
+                </RowGroup>
+            </template>
+            <RowGroup :label="scope === `open` ? `Open` : `All`" density="compact">
+                <Row v-for="invoice in visible" :key="invoice.id" density="compact" :icon="invoice.direction === `in` ? `arrow-down-left` : `arrow-up-right`" :tone="invoice.dueDate !== undefined && invoice.dueDate < today && !invoice.isPaid ? `warning` : `default`">
+                    <template #title>
+                        <span class="flex flex-wrap items-baseline gap-x-2">
+                            <span class="font-mono">{{ invoice.number }}</span>
+                            <span class="text-muted">{{ invoice.contractor?.name ?? `no contractor` }}</span>
+                        </span>
+                    </template>
+                    <template #description>
+                        {{ invoice.kind }} · issued {{ invoice.issueDate }}<span v-if="invoice.dueDate"> · due {{ invoice.dueDate }}</span><span v-if="invoice.contractor?.nip"> · NIP {{ invoice.contractor.nip }}</span>
+                    </template>
+                    <template #meta>
+                        <span class="font-medium text-content">{{ money(invoice.remaining, invoice.currency) }}</span>
+                        <span v-if="invoice.paid > 0" class="text-subtle">of {{ money(invoice.total) }}</span>
+                        <StatusBadge v-if="invoice.isPaid" variant="success" size="xs" label="paid" />
+                        <StatusBadge v-else-if="invoice.dueDate !== undefined && invoice.dueDate < today" variant="warning" size="xs" label="overdue" />
+                    </template>
+                </Row>
+                <p v-if="visible.length === 0 && invoices.isFetched.value" :class="ui.emptyState()">Nothing {{ scope === `open` ? `open` : `` }} in the last {{ months }} months.</p>
             </RowGroup>
-        </SkeletonSnapshot>
-        <RowGroup v-else v-skeleton-source="`saldeo.invoices:${company}`" :label="scope === `open` ? `Open` : `All`" density="compact" :caption="invoices.data.value ? `read ${timeAgo(Date.parse(invoices.data.value.fetchedAt))}` : `not read yet`">
-            <Row v-for="invoice in visible" :key="invoice.id" density="compact" :icon="invoice.direction === `in` ? `arrow-down-left` : `arrow-up-right`" :tone="invoice.dueDate !== undefined && invoice.dueDate < today && !invoice.isPaid ? `warning` : `default`">
-                <template #title>
-                    <span class="flex flex-wrap items-baseline gap-x-2">
-                        <span class="font-mono">{{ invoice.number }}</span>
-                        <span class="text-muted">{{ invoice.contractor?.name ?? `no contractor` }}</span>
-                    </span>
-                </template>
-                <template #description>
-                    {{ invoice.kind }} · issued {{ invoice.issueDate }}<span v-if="invoice.dueDate"> · due {{ invoice.dueDate }}</span><span v-if="invoice.contractor?.nip"> · NIP {{ invoice.contractor.nip }}</span>
-                </template>
-                <template #meta>
-                    <span class="font-medium text-content">{{ money(invoice.remaining, invoice.currency) }}</span>
-                    <span v-if="invoice.paid > 0" class="text-subtle">of {{ money(invoice.total) }}</span>
-                    <StatusBadge v-if="invoice.isPaid" variant="success" size="xs" label="paid" />
-                    <StatusBadge v-else-if="invoice.dueDate !== undefined && invoice.dueDate < today" variant="warning" size="xs" label="overdue" />
-                </template>
-            </Row>
-            <p v-if="visible.length === 0 && invoices.isFetched.value" :class="ui.emptyState()">Nothing {{ scope === `open` ? `open` : `` }} in the last {{ months }} months.</p>
-        </RowGroup>
+        </Await>
     </div>
 </template>

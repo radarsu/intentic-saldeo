@@ -1,3 +1,4 @@
+import type { SandboxQuerySpec } from "@intentic/extension-api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, type Ref, unref } from "vue";
 import type { Allocation, DecideAsk, Mapping } from "../core/contract.ts";
@@ -14,6 +15,7 @@ import type {
 } from "../core/wire.ts";
 import { refreshBadge } from "../badge.ts";
 import { host } from "../host.ts";
+import { failureOf, settled } from "../reads.ts";
 
 // The view's reads and writes, all through the extension's own backend namespace; no `permissions.sandbox` entry is
 // needed for that. Query keys start with `saldeo`, the name the manifest's `contributes.files` invalidates when the
@@ -41,6 +43,14 @@ export const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
 
 const reachable = () => computed(() => host().sandbox.reachable());
 
+// What a pane lists, read the way the host makes its own reads: `loaded` is what the pane's <Await> draws, `error` the
+// words its notice says.
+const paneRead = <T>(spec: SandboxQuerySpec<T>) => {
+    const read = host().sandbox.query(spec);
+    const { data, isFetching, isFetched } = read.query;
+    return { data, isFetching, isFetched, error: failureOf(read), loaded: computed(() => settled(read.loaded.value)) };
+};
+
 export const useStatus = (account: Ref<string>) =>
     useQuery({
         queryKey: computed(() => host().sandbox.key(KEY, `status`, account.value)),
@@ -58,42 +68,40 @@ export const useCompanies = (account: Ref<string>) =>
     });
 
 export const useSessions = (account: Ref<string>) =>
-    useQuery({
+    paneRead({
         queryKey: computed(() => host().sandbox.key(KEY, `sessions`, account.value)),
         queryFn: () => call<SessionsResponse>(ROUTES.sessions(account.value)),
-        enabled: reachable(),
         refetchInterval: 30_000,
     });
 
 export const useSession = (account: Ref<string>, id: Ref<string | undefined>) =>
-    useQuery({
+    paneRead({
         queryKey: computed(() => host().sandbox.key(KEY, `session`, account.value, id.value ?? ``)),
         queryFn: () => call<SessionResponse>(ROUTES.session(account.value, id.value ?? ``)),
-        enabled: computed(() => host().sandbox.reachable() && id.value !== undefined),
+        enabled: () => id.value !== undefined,
         refetchInterval: 30_000,
     });
 
 export const useInvoices = (account: Ref<string>, company: Ref<string | undefined>, months: Ref<number>, open: Ref<boolean>) =>
-    useQuery({
+    paneRead({
         queryKey: computed(() => host().sandbox.key(KEY, `invoices`, account.value, company.value ?? ``, String(months.value), open.value ? `open` : `all`)),
         queryFn: () => call<InvoicesResponse>(ROUTES.invoices(account.value, company.value ?? ``, months.value, open.value)),
-        enabled: computed(() => host().sandbox.reachable() && company.value !== undefined),
+        enabled: () => company.value !== undefined,
         staleTime: 5 * 60_000,
     });
 
 export const useStatements = (account: Ref<string>, company: Ref<string | undefined>) =>
-    useQuery({
+    paneRead({
         queryKey: computed(() => host().sandbox.key(KEY, `statements`, account.value, company.value ?? ``)),
         queryFn: () => call<StatementsResponse>(ROUTES.statements(account.value, company.value ?? ``)),
-        enabled: computed(() => host().sandbox.reachable() && company.value !== undefined),
+        enabled: () => company.value !== undefined,
         staleTime: 5 * 60_000,
     });
 
 export const useLedger = (account: Ref<string>) =>
-    useQuery({
+    paneRead({
         queryKey: computed(() => host().sandbox.key(KEY, `ledger`, account.value)),
         queryFn: () => call<LedgerResponse>(ROUTES.ledger(account.value)),
-        enabled: reachable(),
     });
 
 // Every write invalidates the whole `saldeo` family for the account and pokes the badge: sessions, one session and
