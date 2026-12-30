@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Card, InfoTable, Notice, Picker, StatusBadge, ui, type PickerOption } from "@intentic/extension-ui";
+import { Button, Card, InfoTable, Notice, Picker, type PickerOption, SegmentedControl, StatusBadge, ui } from "@intentic/extension-ui";
 import { computed, ref, watch } from "vue";
 import type { Mapping, Session } from "../core/contract.ts";
 
@@ -86,10 +86,7 @@ const apply = (): void => {
             <label class="flex flex-col gap-1 text-xs text-muted">Title / description <Picker v-model="title" :options="columns.slice(1)" placeholder="column…" variant="input" /></label>
             <div class="flex flex-col gap-1 text-xs text-muted">
                 Amount
-                <div class="flex flex-wrap items-center gap-2">
-                    <label class="flex items-center gap-1"><input v-model="amountMode" type="radio" value="signed" /> one signed column</label>
-                    <label class="flex items-center gap-1"><input v-model="amountMode" type="radio" value="split" /> credit and debit columns</label>
-                </div>
+                <SegmentedControl v-model="amountMode" size="xs" aria-label="Amount" :options="[{ value: `signed`, label: `One signed column` }, { value: `split`, label: `Credit and debit columns` }]" />
                 <Picker v-if="amountMode === `signed`" v-model="amount" :options="columns" placeholder="amount column…" variant="input" />
                 <div v-else class="grid grid-cols-2 gap-2">
                     <Picker v-model="credit" :options="columns" placeholder="credit (in)…" variant="input" />
