@@ -22,7 +22,7 @@ payment date (defaults to today; set the transaction's date).
 
 **A document in the archive (module *Archiwum dokumentów* / *Dokumenty*, a cost or sales invoice):**
 open the document; its payment panel lets you add a payment (*Płatności* / *Zapłacono*) with a date and an amount, or
-mark it paid outright. A partial amount is a partial payment: enter the amount you were given, not the total.
+mark it paid. A partial amount is a partial payment: enter the amount you were given, not the total.
 
 **Linking a bank transaction (office side, when the statement is already in Saldeo):**
 *Wyciągi bankowe* → the transactions list → on the row use *Dodaj* (or *Zmień*) in the *Rozliczenie* column, pick the
